@@ -1345,11 +1345,19 @@ function gamipress_award_achievement_to_user( $achievement_id = 0, $user_id = 0,
 	// Setup our achievement
 	$achievement = gamipress_build_achievement_object( $achievement_id );
 
+	// Historic Tambaqui compatibility hook (fork commit 07869ca).
+	$filtered_achievement = apply_filters( 'gamipress_award_achievement_object', $achievement, $user_id, $trigger, $site_id, $args );
+	if ( is_object( $filtered_achievement ) && isset( $filtered_achievement->post_type ) && is_string( $filtered_achievement->post_type ) ) {
+		$achievement = $filtered_achievement;
+	}
+
 	// Update user's earned achievements
 	gamipress_update_user_achievements( array( 'user_id' => $user_id, 'new_achievements' => array( $achievement ) ) );
 
 	// Log the earning of the award
-	gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id, $trigger );
+	// Historic Tambaqui compatibility hook. Malformed metadata is ignored.
+	$log_meta = apply_filters( 'gamipress_award_achievement_log_meta_data', array(), $user_id, $achievement_id, $trigger, $site_id, $args );
+	gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id, $trigger, $log_meta );
     
 	// Available hook for unlocking any achievement of this achievement type
 	do_action( 'gamipress_unlock_' . $achievement->post_type, $user_id, $achievement_id, $trigger, $site_id, $args );

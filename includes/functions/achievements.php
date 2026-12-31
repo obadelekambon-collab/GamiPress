@@ -1326,13 +1326,13 @@ add_filter( 'post_updated_messages', 'gamipress_achievement_type_update_messages
  * @param int       $admin_id       An admin ID (if admin-awarded)
  * @param string    $trigger        The trigger that fires this function
  */
-function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id = 0, $trigger = '' ) {
+function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id = 0, $trigger = '', $log_meta = array() ) {
 
     $post_type = gamipress_get_post_type( $achievement_id );
 
-	$log_meta = array(
-		'achievement_id' => $achievement_id,
-	);
+	// Preserve the historic fork's optional metadata argument. Canonical ID wins.
+	$log_meta = is_array( $log_meta ) ? $log_meta : array();
+	$log_meta['achievement_id'] = $achievement_id;
 
 	$access = 'public';
 
