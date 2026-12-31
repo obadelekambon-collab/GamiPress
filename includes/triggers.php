@@ -45,6 +45,10 @@ function gamipress_get_activity_triggers() {
 				'gamipress_set_specific_role'     		=> __( 'Get assigned to specific role', 'gamipress' ),
 				'gamipress_remove_role'     			=> __( 'Get removed from any role', 'gamipress' ),
 				'gamipress_remove_specific_role'     	=> __( 'Get removed from a specific role', 'gamipress' ),
+                'gamipress_update_user_meta_any_value'      => __( 'Get user meta updated with any value', 'gamipress' ),
+                'gamipress_update_user_meta_specific_value' => __( 'Get user meta updated with a value', 'gamipress' ),
+                'gamipress_update_post_meta_any_value'      => __( 'Post meta updated with any value', 'gamipress' ),
+                'gamipress_update_post_meta_specific_value' => __( 'Post meta updated with a value', 'gamipress' ),
 			),
 			// Site Interactions
 			__( 'Site Interactions', 'gamipress' ) => array(
@@ -450,42 +454,64 @@ function gamipress_get_specific_activity_trigger_permalink( $specific_id, $trigg
 }
 
 /**
- * Load up our activity triggers so we can add actions to them
+ * Load activity triggers to hook them
+ *
+ * @since 1.0.0
+ */
+function gamipress_hook_activity_triggers() {
+
+    // GamiPress requires to load activity triggers early to hook them
+    // To prevent any errors and since in this function labels are not required
+    // Lets to prevent load text domains and avoid warnings
+    // Next, gamipress_load_activity_triggers will load them again with their labels at the init hook
+
+    // Prevent to load text domains here
+    add_filter( 'lang_dir_for_domain', 'gamipress_prevent_load_textdoamin' );
+
+    // Grab our activity triggers
+    $activity_triggers = gamipress_get_activity_triggers();
+    $excluded_to_load = gamipress_get_activity_triggers_excluded_to_load();
+
+    // Restore text domains load
+    remove_filter( 'lang_dir_for_domain', 'gamipress_prevent_load_textdoamin' );
+
+    // Loop through each achievement type and add triggers for unlocking/revoking them
+    foreach ( gamipress_get_achievement_types() as $achievement_type => $data ) {
+        // Add trigger for unlocking/revoking ANY and ALL posts for each achievement type
+        $activity_triggers['GamiPress']['gamipress_unlock_' . $achievement_type] = ''; // Label not required here
+        $activity_triggers['GamiPress']['gamipress_unlock_all_' . $achievement_type] = ''; // Label not required here
+        $activity_triggers['GamiPress']['gamipress_revoke_' . $achievement_type] = ''; // Label not required here
+    }
+
+    // Loop through each trigger and add our trigger event to the hook
+    foreach ( $activity_triggers as $group => $group_triggers ) {
+        foreach( $group_triggers as $trigger => $label ) {
+            // Hook if trigger is not excluded to be loaded
+            if( ! in_array( $trigger, $excluded_to_load ) ) {
+                add_action( $trigger, 'gamipress_trigger_event', 10, 20 );
+            }
+        }
+    }
+
+}
+add_action( 'gamipress_init', 'gamipress_hook_activity_triggers' );
+
+// Just a return false function to hook it on text domains
+function gamipress_prevent_load_textdoamin() {
+    return false;
+}
+
+/**
+ * Load activity triggers text domains
  *
  * @since 1.0.0
  */
 function gamipress_load_activity_triggers() {
 
-	// Grab our activity triggers
-	$activity_triggers = gamipress_get_activity_triggers();
-    $excluded_to_load = gamipress_get_activity_triggers_excluded_to_load();
-
-	// Loop through each achievement type and add triggers for unlocking/revoking them
-	foreach ( gamipress_get_achievement_types() as $achievement_type => $data ) {
-
-		// Add trigger for unlocking/revoking ANY and ALL posts for each achievement type
-		$activity_triggers['GamiPress']['gamipress_unlock_' . $achievement_type] = sprintf( __( 'Unlocked a %s', 'gamipress' ), $data['singular_name'] );
-		$activity_triggers['GamiPress']['gamipress_unlock_all_' . $achievement_type] = sprintf( __( 'Unlocked all %s', 'gamipress' ), $data['plural_name'] );
-        $activity_triggers['GamiPress']['gamipress_revoke_' . $achievement_type] = sprintf( __( 'Revoked a %s', 'gamipress' ), $data['singular_name'] );
-
-	}
-
-	// Loop through each trigger and add our trigger event to the hook
-	foreach ( $activity_triggers as $group => $group_triggers ) {
-
-		foreach( $group_triggers as $trigger => $label ) {
-
-            // Hook if trigger is not excluded to be loaded
-            if( ! in_array( $trigger, $excluded_to_load ) ) {
-			    add_action( $trigger, 'gamipress_trigger_event', 10, 20 );
-            }
-
-		}
-
-	}
+    gamipress_get_activity_triggers();
 
 }
-add_action( 'gamipress_init', 'gamipress_load_activity_triggers' );
+add_action( 'init', 'gamipress_load_activity_triggers' );
 
 /**
  * Get activity triggers excluded to be loaded automatically from gamipress_load_activity_triggers()
@@ -555,8 +581,19 @@ function gamipress_trigger_event() {
 	// gamipress_unlock_all_{type}, gamipress_unlock_{type} and gamipress_revoke_{type} are excluded from this check
 	if( ! ( gamipress_starts_with( $trigger, 'gamipress_unlock_' ) || gamipress_starts_with( $trigger, 'gamipress_revoke_' ) ) ) {
 
-		// Check if log all events is enabled, if checked then function won't
-		if( ! (bool) gamipress_get_option( 'log_all_events', false ) ) {
+        /**
+         * Filter to decide if GamiPress should log all events triggered (filter in replacement to the option "log_all_events")
+         *
+         * @since 2.5.3
+         *
+         * @param bool $log_all_events
+         *
+         * @return bool
+         */
+        $log_all_events = apply_filters( 'gamipress_log_all_events', false );
+
+		// Check if log all events is enabled
+		if( ! $log_all_events ) {
 
             // If not achievements listening it, then return
 			if( ! gamipress_trigger_has_listeners( $trigger, $site_id, $args ) ) {
@@ -634,7 +671,7 @@ function gamipress_log_event_triggered( $user_id, $trigger, $site_id, $args ) {
 
     // Log meta data
     $log_meta = array(
-        'pattern' => gamipress_get_option( 'trigger_log_pattern', __( '{user} triggered {trigger_type} (x{count})', 'gamipress' ) ),
+        'pattern' => apply_filters( 'gamipress_trigger_log_pattern', __( '{user} triggered {trigger_type} (x{count})', 'gamipress' ) ),
         'count' => gamipress_get_user_trigger_count( $user_id, $trigger, 0, $site_id, $args ),
         //'trigger_type' => $trigger, // Removed since 1.4.7
     );
@@ -925,6 +962,10 @@ function gamipress_trigger_get_user_id( $trigger = '', $args = array() ) {
         case 'gamipress_remove_specific_role':
 		case gamipress_starts_with( $trigger, 'gamipress_unlock_' ):
 		case gamipress_starts_with( $trigger, 'gamipress_revoke_' ):
+        case 'gamipress_update_user_meta_any_value':
+        case 'gamipress_update_user_meta_specific_value':
+        case 'gamipress_update_post_meta_any_value':
+        case 'gamipress_update_post_meta_specific_value':
 			$user_id = $args[0];
 			break;
 		case 'gamipress_publish_post':
@@ -1012,7 +1053,7 @@ function gamipress_trigger_has_listeners( $trigger, $site_id, $args ) {
 
     $triggers_count = gamipress_get_triggers_listeners_count();
 	$listeners_count = ( isset( $triggers_count[$trigger] ) ? $triggers_count[$trigger] : 0 );
-
+    
 	// If is specific trigger then try to get the attached id
 	if( in_array( $trigger, array_keys( gamipress_get_specific_activity_triggers() ) ) && isset( $triggers_count[$trigger] ) ) {
 
@@ -1056,7 +1097,7 @@ function gamipress_trigger_has_listeners( $trigger, $site_id, $args ) {
 		}
 
 	}
-
+    
 	$has_listeners = ( absint( $listeners_count ) > 0 );
 
     /**
@@ -1324,8 +1365,7 @@ function gamipress_get_triggered_requirements( $user_id, $trigger, $site_id, $ar
  *
  * @return array
  */
-function gamipress_sort_triggered_rank_requirements( $triggered_requirements, $user_id, $trigger, $site_id, $args ) {
-
+function gamipress_sort_triggered_rank_requirements( $triggered_requirements, $user_id = 0, $trigger = '', $site_id = 0, $args = array() ) {
     $reordered_requirements = array();
 
     // Loop all triggered requirements
@@ -1341,7 +1381,7 @@ function gamipress_sort_triggered_rank_requirements( $triggered_requirements, $u
 
                 // Get the rank's priority and add the requirement to reordered requirements array
                 $priority = gamipress_get_rank_priority( $rank_id );
-
+                
                 if( ! isset( $reordered_requirements[$priority] ) )
                     $reordered_requirements[$priority] = array();
 
@@ -1356,6 +1396,9 @@ function gamipress_sort_triggered_rank_requirements( $triggered_requirements, $u
 
     }
 
+    // To order the requirements by priority
+    ksort( $reordered_requirements );
+    
     // Append rank requirements reordered to the triggered requirements array
     foreach( $reordered_requirements as $requirements ) {
         $triggered_requirements = array_merge( $triggered_requirements, $requirements );
@@ -1487,11 +1530,6 @@ function gamipress_get_user_triggers( $user_id = 0, $site_id = 0 ) {
  */
 function gamipress_get_user_trigger_count( $user_id, $trigger, $since = 0, $site_id = 0, $args = array() ) {
 
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.4.7' ) ) {
-		return gamipress_get_user_trigger_count_old_147(  $user_id, $trigger, $since, $site_id, $args );
-	}
-
 	// Set to current site id
 	if ( ! $site_id ) {
 		$site_id = get_current_blog_id();
@@ -1583,6 +1621,10 @@ function gamipress_update_user_trigger_count( $user_id, $trigger, $site_id = 0, 
 
 	// Get the user triggered triggers
 	$user_triggers = gamipress_get_user_triggers( $user_id, $site_id );
+
+    // Check to ensure is an array
+    if ( !is_array( $user_triggers ) )
+        return;
 
 	if( isset( $user_triggers[$site_id][$trigger] ) ) {
 		// If already have this count, just retrieve it

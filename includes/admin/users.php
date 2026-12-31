@@ -19,13 +19,9 @@ if( !defined( 'ABSPATH' ) ) exit;
 function gamipress_user_profile_data( $user = null ) {
     ?>
 
-    <hr>
-
     <?php // Verify user meets minimum role to manage earned achievements
     if ( current_user_can( gamipress_get_manager_capability() ) ) : ?>
-
         <h2><?php echo gamipress_dashicon( 'gamipress' ); ?> <?php _e( 'GamiPress', 'gamipress' ); ?></h2>
-
     <?php endif; ?>
 
     <?php // Output markup to user rank
@@ -61,7 +57,11 @@ function gamipress_ajax_profile_update_user_rank() {
 
     // Check if user has permissions
     if ( ! current_user_can( 'edit_user', $user_id ) )
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
+
+    // Check if user can manage GamiPress
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
 
     // Check if valid user ID
     if( $user_id === 0 )
@@ -103,14 +103,17 @@ function gamipress_ajax_profile_update_user_points() {
 
     $points             = absint( $_POST['points'] );
     $register_movement  = ( bool ) $_POST['register_movement'];
-    $earnings_text      = sanitize_text_field( $_POST['earnings_text'] );
+    $earnings_text      = stripslashes( sanitize_text_field( $_POST['earnings_text'] ) );
     $points_type        = sanitize_text_field( $_POST['points_type'] );
     $user_id            = absint( $_POST['user_id'] );
 
-    // Check if user has permissions
-    if ( ! current_user_can( 'edit_user', $user_id ) ) {
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
-    }
+    // Check if user can edit other users
+    if ( ! current_user_can( 'edit_user', $user_id ) )
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
+
+    // Check if user can manage GamiPress
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
 
     // Check if valid user ID
     if( $user_id === 0 ) {
@@ -228,7 +231,7 @@ function gamipress_profile_user_rank( $user = null ) {
 
                                         <div class="profile-rank-thumbnail"><?php echo gamipress_get_rank_post_thumbnail( $user_rank->ID, array( 32, 32 ) ); ?></div>
 
-                                        <span class="profile-rank-title"><?php echo $user_rank->post_title; ?></span>
+                                        <span class="profile-rank-title"><?php echo esc_html( $user_rank->post_title ); ?></span>
 
                                     <?php endif; ?>
 
@@ -260,7 +263,7 @@ function gamipress_profile_user_rank( $user = null ) {
 
                                             <select name="user_<?php echo $rank_type; ?>_rank" id="user_<?php echo $rank_type; ?>_rank" style="min-width: 15em;">
                                                 <?php foreach( $ranks as $rank ) : ?>
-                                                    <option value="<?php echo $rank->ID; ?>" <?php selected( $user_rank->ID, $rank->ID ); ?>><?php echo $rank->post_title; ?></option>
+                                                    <option value="<?php echo esc_attr( $rank->ID ); ?>" <?php selected( $user_rank->ID, $rank->ID ); ?>><?php echo esc_html( $rank->post_title ); ?></option>
                                                 <?php endforeach; ?>
                                             </select>
 
@@ -291,7 +294,6 @@ function gamipress_profile_user_rank( $user = null ) {
         </tr>
     </table>
 
-    <hr>
     <?php
 }
 
@@ -341,7 +343,7 @@ function gamipress_profile_user_points( $user = null ) {
 
                                 <div class="profile-points profile-points-default gamipress-profile-card">
 
-                                    <span class="profile-points-type-name"><?php _e( 'Default Points', 'gamipress' ); ?></span>
+                                    <span class="profile-points-type-name"><?php _e( 'Points', 'gamipress' ); ?></span>
 
                                     <div class="profile-points-thumbnail"></div>
 
@@ -435,7 +437,6 @@ function gamipress_profile_user_points( $user = null ) {
         </tr>
     </table>
 
-    <hr>
     <?php
 }
 
@@ -474,8 +475,6 @@ function gamipress_profile_user_earnings( $user = null ) {
             'search_box' => false
         )
     ); ?>
-
-    <hr>
 
     <?php
 }
@@ -527,8 +526,6 @@ function gamipress_profile_award_achievement( $user = null ) {
 
     </div><!-- #gamipress-awards-options -->
 
-    <hr>
-
     <?php
 }
 
@@ -544,7 +541,7 @@ function gamipress_ajax_profile_load_award_achievement_award() {
 
     // Return if user is not a manager
     if( ! current_user_can( gamipress_get_manager_capability() ) ) {
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
     }
 
     $post_type  = sanitize_text_field( $_POST['post_type'] );
@@ -552,7 +549,7 @@ function gamipress_ajax_profile_load_award_achievement_award() {
 
     // Check if user has permissions
     if ( ! current_user_can( 'edit_user', $user_id ) ) {
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
     }
 
     // Grab our types
@@ -676,9 +673,7 @@ add_action( 'wp_ajax_gamipress_profile_load_award_achievement_table', 'gamipress
 function gamipress_profile_award_requirement( $user = null ) {
 
     // Return if user is not a manager
-    if( ! current_user_can( gamipress_get_manager_capability() ) ) {
-        return;
-    }
+    if( ! current_user_can( gamipress_get_manager_capability() ) ) return;
 
     // Grab our types
     $requirement_types = gamipress_get_requirement_types();
@@ -712,8 +707,6 @@ function gamipress_profile_award_requirement( $user = null ) {
 
     </div><!-- #gamipress-awards-options -->
 
-    <hr>
-
     <?php
 }
 
@@ -728,17 +721,15 @@ function gamipress_ajax_profile_load_award_requirement_table() {
     check_ajax_referer( 'gamipress_admin', 'nonce' );
 
     // Return if user is not a manager
-    if( ! current_user_can( gamipress_get_manager_capability() ) ) {
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
-    }
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
 
     $post_type  = sanitize_text_field( $_POST['post_type'] );
     $user_id    = absint( $_POST['user_id'] );
 
     // Check if user has permissions
-    if ( ! current_user_can( 'edit_user', $user_id ) ) {
-        wp_send_json_error( __( 'You can perform this action.', 'gamipress' ) );
-    }
+    if ( ! current_user_can( 'edit_user', $user_id ) )
+        wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
 
     // Grab our types
     $achievement_types = gamipress_get_achievement_types();

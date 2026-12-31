@@ -40,7 +40,7 @@ function gamipress_get_user_points( $user_id = 0, $points_type = '', $args = arr
         || ( isset( $date_query['after'] ) && ! empty( $date_query['after'] ) ) ) {
 
         return absint( gamipress_query_logs( array(
-            'select' => 'GREATEST( IFNULL( SUM( lm0.meta_value ), 0 ), 0 )',
+            'select' => 'GREATEST( IFNULL( SUM( l.points ), 0 ), 0 )',
             'get_var' => true,
             'user_id' => $user_id,
             'where' => array(
@@ -290,7 +290,7 @@ function gamipress_get_site_points( $points_type = '', $args = array() ) {
         || ( isset( $date_query['after'] ) && ! empty( $date_query['after'] ) ) ) {
 
         return absint( gamipress_query_logs( array(
-            'select' => 'GREATEST( IFNULL( SUM( lm0.meta_value ), 0 ), 0 )',
+            'select' => 'GREATEST( IFNULL( SUM( l.points ), 0 ), 0 )',
             'get_var' => true,
             'where' => array(
                 array(
@@ -421,6 +421,25 @@ function gamipress_award_points_to_user( $user_id = 0, $points = 0, $points_type
 	if( is_object( $points_type ) )
 		$points_type = $points_type->post_name;
 
+	/**
+     * Filter to allow award points to user
+     *
+     * @since 7.0.5
+     *
+     * @param bool      
+     * @param integer 			$user_id 		The given user's ID
+	 * @param integer 			$points 		The points the user is being awarded
+	 * @param string|WP_Post 	$points_type 	The points type
+	 * @param array 			$args			Array of extra arguments
+	 * 
+	 * @return bool
+     */
+	$allow = apply_filters( 'gamipress_allow_award_points_to_user', true, $user_id, $points, $points_type, $args );
+	
+	if ( ! $allow ) {
+		return gamipress_get_user_points( $user_id, $points_type );
+	}
+
 	// Available action for triggering other processes
 	do_action( 'gamipress_award_points_to_user', $user_id, $points, $points_type, $args );
 
@@ -463,10 +482,170 @@ function gamipress_deduct_points_to_user( $user_id = 0, $points = 0, $points_typ
 	if( is_object( $points_type ) )
 		$points_type = $points_type->post_name;
 
+	/**
+     * Filter to allow deduct points to user
+     *
+     * @since 7.0.5
+     *
+     * @param bool      
+     * @param integer 			$user_id 		The given user's ID
+	 * @param integer 			$points 		The points the user is being awarded
+	 * @param string|WP_Post 	$points_type 	The points type
+	 * @param array 			$args			Array of extra arguments
+	 * 
+	 * @return bool
+     */
+	$allow = apply_filters( 'gamipress_allow_deduct_points_to_user', true, $user_id, $points, $points_type, $args );
+	
+	if ( ! $allow ) {
+		return gamipress_get_user_points( $user_id, $points_type );
+	}
+
 	// Available action for triggering other processes
 	do_action( 'gamipress_deduct_points_to_user', $user_id, $points, $points_type, $args );
 
 	return gamipress_update_user_points( $user_id, $points, $args['admin_id'], $args['achievement_id'], $points_type, $args['reason'], $args['log_type'] );
+
+}
+
+/**
+ * Atomically expend points from a user if their balance is sufficient
+ *
+ * @since 8.2.3
+ *
+ * @param integer 			$user_id 		The given user's ID
+ * @param integer 			$points 		The points the user is expending
+ * @param string|WP_Post 	$points_type 	The points type
+ * @param array 			$args			Array of extra arguments
+ *
+ * @return integer|false                 The user's updated points total, or false if insufficient/disallowed
+ */
+function gamipress_expend_points_to_user( $user_id = 0, $points = 0, $points_type = '', $args = array() ) {
+
+	global $wpdb;
+
+	// Initialize args
+	$args = wp_parse_args( $args, array(
+		'admin_id'       => 0,
+		'achievement_id' => null,
+		'reason'         => '',
+		'log_type'       => 'points_expend',
+	) );
+
+	// Use current user's ID if none specified
+	if ( ! $user_id ) {
+		$user_id = get_current_user_id();
+	}
+
+	if ( ! $user_id ) {
+		return false;
+	}
+
+	// If the points type is a WP_Post, then get the slug
+	if ( is_object( $points_type ) ) {
+		$points_type = $points_type->post_name;
+	}
+
+	$points_to_expend = absint( $points );
+
+	if ( $points_to_expend <= 0 ) {
+		return false;
+	}
+
+	$deduct_points = -1 * $points_to_expend;
+
+	/**
+	 * Filter to allow deduct points to user
+	 *
+	 * @since 7.0.5
+	 *
+	 * @param bool
+	 * @param integer 			$user_id 		The given user's ID
+	 * @param integer 			$points 		The points the user is being deducted
+	 * @param string|WP_Post 	$points_type 	The points type
+	 * @param array 			$args			Array of extra arguments
+	 *
+	 * @return bool
+	 */
+	$allow = apply_filters( 'gamipress_allow_deduct_points_to_user', true, $user_id, $deduct_points, $points_type, $args );
+
+	if ( ! $allow ) {
+		return false;
+	}
+
+	/**
+	 * Filter to allow expend points to user
+	 *
+	 * @since 8.2.3
+	 *
+	 * @param bool
+	 * @param integer 			$user_id 		The given user's ID
+	 * @param integer 			$points 		The points the user is expending
+	 * @param string|WP_Post 	$points_type 	The points type
+	 * @param array 			$args			Array of extra arguments
+	 *
+	 * @return bool
+	 */
+	$allow = apply_filters( 'gamipress_allow_expend_points_to_user', true, $user_id, $deduct_points, $points_type, $args );
+
+	if ( ! $allow ) {
+		return false;
+	}
+
+	// Default points meta
+	$points_meta     = '_gamipress_points';
+	$new_points_meta = '_gamipress_new_points';
+
+	// Points meta by type
+	if ( ! empty( $points_type ) ) {
+		$points_meta     = "_gamipress_{$points_type}_points";
+		$new_points_meta = "_gamipress_{$points_type}_new_points";
+	}
+
+	$db_meta_key = $points_meta;
+
+	if ( is_multisite() && ! gamipress_is_network_wide_active() ) {
+		$db_meta_key = $wpdb->get_blog_prefix() . $db_meta_key;
+	}
+
+	$updated = $wpdb->query( $wpdb->prepare(
+		"UPDATE {$wpdb->usermeta}
+		SET meta_value = CAST( meta_value AS SIGNED ) - %d
+		WHERE user_id = %d
+		  AND meta_key = %s
+		  AND meta_value REGEXP '^[0-9]+$'
+		  AND CAST( meta_value AS UNSIGNED ) >= %d
+		ORDER BY umeta_id ASC
+		LIMIT 1",
+		$points_to_expend,
+		$user_id,
+		$db_meta_key,
+		$points_to_expend
+	) );
+
+	if ( ! $updated ) {
+		return false;
+	}
+
+	wp_cache_delete( $user_id, 'user_meta' );
+
+	$total_points = gamipress_get_user_points( $user_id, $points_type );
+
+	// Update a meta as flag to meet how many points has been deducted
+	gamipress_update_user_meta( $user_id, $new_points_meta, $deduct_points );
+
+	// Available action for triggering other processes
+	do_action( 'gamipress_deduct_points_to_user', $user_id, $deduct_points, $points_type, $args );
+
+	// Available action for triggering other processes
+	do_action( 'gamipress_update_user_points', $user_id, $deduct_points, $total_points, $args['admin_id'], $args['achievement_id'], $points_type, $args['reason'], $args['log_type'] );
+
+	// Maybe award some points-based achievements
+	foreach ( gamipress_get_points_based_achievements( $points_type ) as $achievement ) {
+		gamipress_maybe_award_achievement_to_user( $achievement->ID, $user_id );
+	}
+
+	return $total_points;
 
 }
 
@@ -613,11 +792,12 @@ function gamipress_get_user_points_awarded_in_loop( $user_id = 0, $points_type =
 
     $multiple_awarded_key   = "gamipress_multiple_{$points_type}_awarded";
     $last_points_key        = "gamipress_{$points_type}_last_points";
-
+	
     // Initialize the last points earned array
-    if( ! isset( $GLOBALS[$last_points_key] ) )
-        $GLOBALS[$last_points_key] = array();
-
+    if( ! isset( $GLOBALS[$last_points_key] ) ){
+		$GLOBALS[$last_points_key] = array();
+	}
+        
     $requirement_key = $requirement_id;
 
     // Special condition for ranks that all rank requirements follow the earn points event
@@ -649,18 +829,21 @@ function gamipress_get_user_points_awarded_in_loop( $user_id = 0, $points_type =
         // Get user points earned since last time has earning the achievement
         $GLOBALS[$last_points_key][$requirement_key] = gamipress_get_user_points( $user_id, $points_type, $args );
     }
-
+	
     // Initialize the awarded points array
     if( ! isset( $GLOBALS[$multiple_awarded_key] ) ) {
         $GLOBALS[$multiple_awarded_key] = array();
     }
 
-    // Initialize the awarded points count for this requirement
-    if( ! isset( $GLOBALS[$multiple_awarded_key][$requirement_key] ) ) {
-        $GLOBALS[$multiple_awarded_key][$requirement_key] = 0;
-    }
+	if( ! isset( $GLOBALS[$multiple_awarded_key][$user_id] ) )
+		$GLOBALS[$multiple_awarded_key][$user_id] = array();
 
-    return ( $GLOBALS[$last_points_key][$requirement_key] - $GLOBALS[$multiple_awarded_key][$requirement_key] );
+    // Initialize the awarded points count for this requirement
+    if( ! isset( $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] ) ) {
+        $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] = 0;
+    }
+	
+    return ( $GLOBALS[$last_points_key][$requirement_key] - $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] );
 
 }
 
@@ -675,13 +858,17 @@ function gamipress_get_user_points_awarded_in_loop( $user_id = 0, $points_type =
  *
  * @return integer $user_points  The user's points on the current rules engine loop
  */
-function gamipress_update_user_points_awarded_in_loop( $new_points = 0, $points_type = '', $requirement_id = 0 ) {
+function gamipress_update_user_points_awarded_in_loop( $new_points = 0, $points_type = '', $requirement_id = 0, $user_id = 0 ) {
 
     $multiple_awarded_key = "gamipress_multiple_{$points_type}_awarded";
 
     // Initialize the awarded points array
     if( ! isset( $GLOBALS[$multiple_awarded_key] ) )
         $GLOBALS[$multiple_awarded_key] = array();
+
+		// Initialize the last points earned array per user
+	if( ! isset( $GLOBALS[$multiple_awarded_key][$user_id] ) )
+		$GLOBALS[$multiple_awarded_key][$user_id] = array();
 
     $requirement_key = $requirement_id;
 
@@ -695,12 +882,12 @@ function gamipress_update_user_points_awarded_in_loop( $new_points = 0, $points_
     }
 
     // Initialize the awarded points count for this requirement
-    if( ! isset( $GLOBALS[$multiple_awarded_key][$requirement_key] ) )
-        $GLOBALS[$multiple_awarded_key][$requirement_key] = 0;
+    if( ! isset( $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] ) )
+        $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] = 0;
 
-    $GLOBALS[$multiple_awarded_key][$requirement_key] += $new_points;
+    $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key] += $new_points;
 
-    return $GLOBALS[$multiple_awarded_key][$requirement_key];
+    return $GLOBALS[$multiple_awarded_key][$user_id][$requirement_key];
 
 }
 
@@ -820,11 +1007,11 @@ function gamipress_log_user_points( $user_id, $new_points, $total_points, $admin
 			if( $new_points > 0 ) {
 				// Points awarded
 				$type = 'points_award';
-				$log_meta['pattern'] = gamipress_get_option( 'points_awarded_log_pattern', __( '{admin} awarded {user} {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
+				$log_meta['pattern'] = apply_filters( 'gamipress_points_awarded_log_pattern', __( '{admin} awarded {user} {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
 			} else {
 				// Points revoked
 				$type = 'points_revoke';
-				$log_meta['pattern'] = gamipress_get_option( 'points_revoked_log_pattern', __( '{admin} revoked {user} {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
+				$log_meta['pattern'] = apply_filters( 'gamipress_points_revoked_log_pattern', __( '{admin} revoked {user} {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
 			}
 
 		} else {
@@ -832,11 +1019,11 @@ function gamipress_log_user_points( $user_id, $new_points, $total_points, $admin
 			if( $new_points > 0 ) {
 				// Points earned
 				$type = 'points_earn';
-				$log_meta['pattern'] = gamipress_get_option( 'points_earned_log_pattern', __( '{user} earned {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
+				$log_meta['pattern'] = apply_filters( 'gamipress_points_earned_log_pattern', __( '{user} earned {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
 			} else {
 				// Points deducted
 				$type = 'points_deduct';
-				$log_meta['pattern'] = gamipress_get_option( 'points_deducted_log_pattern', __( '{user} deducted {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
+				$log_meta['pattern'] = apply_filters( 'gamipress_points_deducted_log_pattern', __( '{user} deducted {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) );
 			}
 
 		}
@@ -912,12 +1099,6 @@ function gamipress_get_points_type_points_awards( $points_type = 0, $post_status
 		$points_type = $post->ID;
 	}
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        // gamipress_get_assigned_requirements() has backward compatibility and merge new and old results
-        return gamipress_get_assigned_requirements( $points_type, 'points-award', $post_status );
-    }
-
     $cache = gamipress_get_cache( 'points_type_points_awards', array(), false );
 
     // If result already cached, return it
@@ -962,11 +1143,6 @@ function gamipress_get_points_type_points_awards( $points_type = 0, $post_status
  */
 function gamipress_get_points_award_points_type( $points_award_id = 0 ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_points_award_points_type_old( $points_award_id );
-    }
-
 	// Grab the current post ID if no points_award_id was specified
 	if ( ! $points_award_id ) {
 		global $post;
@@ -986,7 +1162,7 @@ function gamipress_get_points_award_points_type( $points_award_id = 0 ) {
 }
 
 /**
- * Get Points Type Points Deducts
+ * Get Points Type Points Deductions
  *
  * @since  	1.3.7
  * @updated 1.4.6 Added $post_status parameter
@@ -1013,12 +1189,6 @@ function gamipress_get_points_type_points_deducts( $points_type = 0, $post_statu
 		global $post;
 		$points_type = $post->ID;
 	}
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        // gamipress_get_assigned_requirements() has backward compatibility and merge new and old results
-        return gamipress_get_assigned_requirements( $points_type, 'points-deduct', $post_status );
-    }
 
     $cache = gamipress_get_cache( 'points_type_points_deducts', array(), false );
 
@@ -1055,7 +1225,7 @@ function gamipress_get_points_type_points_deducts( $points_type = 0, $post_statu
 }
 
 /**
- * Get Points Deduct Points Type
+ * Get Points Deduction Points Type
  *
  * @since  1.3.7
  *
@@ -1063,11 +1233,6 @@ function gamipress_get_points_type_points_deducts( $points_type = 0, $post_statu
  * @return object|bool                 The post object of the points type, or false if none
  */
 function gamipress_get_points_deduct_points_type( $points_deduct_id = 0 ) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_points_deduct_points_type_old( $points_deduct_id );
-    }
 
     // Grab the current post ID if no points_award_id was specified
     if ( ! $points_deduct_id ) {
@@ -1364,6 +1529,6 @@ function gamipress_get_points_type_thumbnail( $points_type = '', $image_size = '
 	}
 
 	// Return our image tag with custom size
-	return get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
+	return gamipress_get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
 
 }

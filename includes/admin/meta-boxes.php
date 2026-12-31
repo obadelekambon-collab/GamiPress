@@ -16,6 +16,7 @@ require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/rank-type.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/ranks.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/requirements.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/requirements-ui.php';
+require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/default-badge.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/earners.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/logs.php';
 require_once GAMIPRESS_DIR . 'includes/admin/meta-boxes/log-extra-data-ui.php';
@@ -70,6 +71,7 @@ function gamipress_add_meta_box( $id, $title, $object_types, $fields, $args = ar
 		'tabs'      	=> array(),
 		'context'      	=> 'normal',
 		'priority'     	=> 'default',
+        'show_on_cb'    => '',
 	) );
 
     /**
@@ -101,6 +103,7 @@ function gamipress_add_meta_box( $id, $title, $object_types, $fields, $args = ar
         'vertical_tabs' => $args['vertical_tabs'],
         'context'      	=> $args['context'],
         'priority'     	=> $args['priority'],
+        'show_on_cb'    => $args['show_on_cb'],
         'classes'		=> 'gamipress-form gamipress-box-form',
         'fields' 		=> $fields
     );
@@ -140,8 +143,9 @@ function gamipress_init_meta_boxes() {
     $post_type = '';
 
     // Get post type from global post
-    if( $post && $post->post_type )
+    if ( $post instanceof WP_Post ) {
         $post_type = $post->post_type;
+    }
 
     // On post.php post ID is on GET parameters
     if( empty( $post_type ) && isset( $_GET['post'] ) ) {
@@ -150,7 +154,7 @@ function gamipress_init_meta_boxes() {
 
     // On post-new.php and sometimes on post.php post type is on GET or POST parameters
     if( empty( $post_type ) && isset( $_REQUEST['post_type'] ) ) {
-        $post_type = $_REQUEST['post_type'];
+        $post_type = sanitize_text_field( $_REQUEST['post_type'] );
     }
 
     // Check if there is a CT view
@@ -190,6 +194,33 @@ function gamipress_remove_meta_boxes() {
 
 }
 add_action( 'admin_menu', 'gamipress_remove_meta_boxes' );
+
+/**
+ * Filters the admin post thumbnail HTML markup to return.
+ *
+ * @since 2.9.0
+ *
+ * @param string   $content      Admin post thumbnail HTML markup.
+ * @param int      $post_id      Post ID.
+ * @param int|null $thumbnail_id Thumbnail attachment ID, or null if there isn't one.
+ */
+function gamipress_admin_post_thumbnail_html( $content, $post_id, $thumbnail_id ) {
+
+    $post_type = gamipress_get_post_type( $post_id );
+
+    switch( $post_type ) {
+        case 'achievement-type':
+            $content .= '<p class="howto">' . esc_html__( 'This image will be used for all achievements that do not have an image.', 'gamipress' ) . '</p>';
+            break;
+        case 'rank-type':
+            $content .= '<p class="howto">' . esc_html__( 'This image will be used for all ranks that do not have an image.', 'gamipress' ) . '</p>';
+            break;
+    }
+
+    return $content;
+
+}
+add_filter( 'admin_post_thumbnail_html', 'gamipress_admin_post_thumbnail_html', 10, 3 );
 
 // Options callback for select2 fields assigned to posts
 function gamipress_options_cb_posts( $field ) {
@@ -408,18 +439,6 @@ function gamipress_options_cb_log_types( $field ) {
     $options = array_merge( $options, gamipress_get_log_types() );
 
 	return $options;
-
-}
-
-// Options callback to return the points label position options using the current points type label
-function gamipress_options_cb_points_label_position( $field ) {
-
-	$plural = gamipress_get_points_type_plural( $field->object_id, true );
-
-	return array(
-		'after' => sprintf( __( 'After (10 %s)', 'gamipress' ), $plural ),
-		'before' => sprintf( __( 'Before (%s 10)', 'gamipress' ), $plural ),
-	);
 
 }
 

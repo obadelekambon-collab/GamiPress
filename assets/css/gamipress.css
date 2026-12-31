@@ -282,6 +282,41 @@
 	box-sizing: border-box;
 }
 
+.gamipress-columns-small-2 > .gamipress-achievement,
+.gamipress-columns-small-2 > .gamipress-points,
+.gamipress-columns-small-2 > .gamipress-points-type,
+.gamipress-columns-small-2 .gamipress-rank {
+	width: 50%;
+}
+
+.gamipress-columns-small-3 > .gamipress-achievement,
+.gamipress-columns-small-3 > .gamipress-points,
+.gamipress-columns-small-3 > .gamipress-points-type,
+.gamipress-columns-small-3 .gamipress-rank {
+	width: 33%;
+}
+
+.gamipress-columns-small-4 > .gamipress-achievement,
+.gamipress-columns-small-4 > .gamipress-points,
+.gamipress-columns-small-4 > .gamipress-points-type,
+.gamipress-columns-small-4 .gamipress-rank {
+	width: 25%;
+}
+
+.gamipress-columns-small-5 > .gamipress-achievement,
+.gamipress-columns-small-5 > .gamipress-points,
+.gamipress-columns-small-5 > .gamipress-points-type,
+.gamipress-columns-small-5 .gamipress-rank {
+	width: 20%;
+}
+
+.gamipress-columns-small-6 > .gamipress-achievement,
+.gamipress-columns-small-6 > .gamipress-points,
+.gamipress-columns-small-6 > .gamipress-points-type,
+.gamipress-columns-small-6 .gamipress-rank {
+	width: 16.6%;
+}
+
 @media screen and (min-width: 768px) {
 
 	#gamipress-achievements-container[class*="gamipress-columns"] > .gamipress-achievement,
@@ -465,6 +500,15 @@ ul.gamipress-rank-earners-list li .earner-display-name {
 	display: inline-block;
 }
 
+/* Inline points image */
+img.gamipress-points-thumbnail-inline {
+	display: inline-block !important;
+	height: 1.1em !important;
+	width: auto !important;
+	vertical-align: middle !important;
+	margin-top: -0.3em;
+}
+
 /* Inline shortcodes styles */
 .gamipress-inline-points .gamipress-inline-points-thumbnail img,
 .gamipress-inline-achievement .gamipress-inline-achievement-thumbnail img,
@@ -476,9 +520,19 @@ ul.gamipress-rank-earners-list li .earner-display-name {
 	Share buttons
    -------------------------------------- */
 
+/* Share buttons visibility */
+.gamipress-achievement:not(:hover) .gamipress-share-buttons-label,
+.gamipress-rank:not(:hover) .gamipress-share-buttons-label,
+.gamipress-achievement:not(:hover) .gamipress-share-buttons,
+.gamipress-rank:not(:hover) .gamipress-share-buttons {
+	opacity: 0;
+}
+
 .gamipress-share-buttons-label {
 	margin-top: 0;
 	margin-bottom: 2px;
+
+	transition: all ease-in-out 150ms;
 }
 
 .gamipress-share-buttons {
@@ -486,6 +540,8 @@ ul.gamipress-rank-earners-list li .earner-display-name {
 	flex-wrap: wrap;
 	margin-left: -2px;
 	margin-right: -2px;
+
+	transition: all ease-in-out 150ms;
 }
 
 .gamipress-share-button {
@@ -523,7 +579,7 @@ ul.gamipress-rank-earners-list li .earner-display-name {
 }
 
 .gamipress-share-button-twitter {
-	background-color: #139ae7;
+	background-color: #000;
 	background-image: url('../img/social/twitter.svg');
 }
 
@@ -535,6 +591,164 @@ ul.gamipress-rank-earners-list li .earner-display-name {
 .gamipress-share-button-pinterest {
 	background-color: #bd081c;
 	background-image: url('../img/social/pinterest.svg');
+}
+
+/* --------------------------------------
+	Credentials
+   -------------------------------------- */
+.gamipress-credential-text .avatar {
+	display: inline-block;
+	border-radius: 100%;
+	width: 32px;
+	vertical-align: middle;
+	margin-right: 6px;
+}
+
+/* --------------------------------------
+	User Earnings
+   -------------------------------------- */
+
+/* User earnings in small areas (with support for iPads screens) */
+@media only screen
+and (max-width: 760px), (min-device-width: 768px)
+and (max-device-width: 1024px) {
+	#gamipress-earnings-table,
+	#gamipress-earnings-table thead,
+	#gamipress-earnings-table tbody,
+	#gamipress-earnings-table th,
+	#gamipress-earnings-table td,
+	#gamipress-earnings-table tr {
+		display: block;
+		width: 100%;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-thumbnail {
+		float: left;
+		width: 18%;
+		margin-right: 2%;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-thumbnail img {
+		width: 100%;
+		height: auto;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-thumbnail.gamipress-earnings-col-empty {
+		display: none;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-description {
+		width: 100%;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-description:after {
+		content: " ";
+		display: block;
+		clear: both;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-date {
+		width: 50%;
+		float: left;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-points {
+		width: 50%;
+		text-align: right;
+		float: right;
+	}
+
+	#gamipress-earnings-table td.gamipress-earnings-col-actions {
+		width: 100%;
+		float: left;
+	}
+
+	#gamipress-earnings-table thead tr {
+		position: absolute;
+		top: -9999px;
+		left: -9999px;
+	}
+
+	#gamipress-earnings-table tr {
+		padding-bottom: 1em;
+		border-bottom: 1px solid rgba(0,0,0,0.1);
+		margin-bottom: 1em;
+	}
+
+	#gamipress-earnings-table tr:after {
+		content: " ";
+		display: block;
+		clear: both;
+	}
+}
+
+/* Force responsive */
+#gamipress-earnings-table.gamipress-earnings-force-responsive,
+#gamipress-earnings-table.gamipress-earnings-force-responsive thead,
+#gamipress-earnings-table.gamipress-earnings-force-responsive tbody,
+#gamipress-earnings-table.gamipress-earnings-force-responsive th,
+#gamipress-earnings-table.gamipress-earnings-force-responsive td,
+#gamipress-earnings-table.gamipress-earnings-force-responsive tr {
+	display: block;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-thumbnail {
+	float: left;
+	width: 18%;
+	margin-right: 2%;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-thumbnail img {
+	width: 100%;
+	height: auto;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-thumbnail.gamipress-earnings-col-empty {
+	display: none;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-description {
+	width: 100%;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-description:after {
+	content: " ";
+	display: block;
+	clear: both;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-date {
+	width: 50%;
+	float: left;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-points {
+	width: 50%;
+	text-align: right;
+	float: right;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive td.gamipress-earnings-col-actions {
+	width: 100%;
+	float: left;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive thead tr {
+	position: absolute;
+	top: -9999px;
+	left: -9999px;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive tr {
+	padding-bottom: 1em;
+	border-bottom: 1px solid rgba(0,0,0,0.1);
+	margin-bottom: 1em;
+}
+
+#gamipress-earnings-table.gamipress-earnings-force-responsive tr:after {
+	content: " ";
+	display: block;
+	clear: both;
 }
 
 /* --------------------------------------
@@ -610,3 +824,25 @@ ul.gamipress-rank-earners-list li .earner-display-name {
         float: left;
     }
 }
+
+/* --------------------------------------
+	Messages
+   -------------------------------------- */
+
+.gamipress-message-success,
+.gamipress-message-error {
+	padding: 0.5em 1em;
+	margin-bottom: 1em;
+	border-radius: 6px;
+}
+
+.gamipress-message-success {
+	color: #0a0;
+	background-color: #dfd;
+}
+
+.gamipress-message-error {
+	color: #a00;
+	background-color: #fdd;
+}
+

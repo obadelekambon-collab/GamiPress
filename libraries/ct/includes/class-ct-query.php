@@ -127,6 +127,15 @@ if ( ! class_exists( 'CT_Query' ) ) :
          */
         public $max_num_pages = 0;
 
+        /**
+         * stopwords used when parsing search terms
+         *
+         * @since 1.0.0
+         * @access public
+         * @var array
+         */
+        public $stopwords = array();
+
 
         public function __construct( $query = '' ) {
 
@@ -150,6 +159,7 @@ if ( ! class_exists( 'CT_Query' ) ) :
             unset( $this->result );
             $this->found_results = 0;
             $this->max_num_pages = 0;
+            $this->stopwords = array();
 
         }
 
@@ -283,18 +293,31 @@ if ( ! class_exists( 'CT_Query' ) ) :
                 $orderby_array = array();
                 if ( is_array( $q['orderby'] ) ) {
                     foreach ( $q['orderby'] as $_orderby => $order ) {
-                        $orderby = addslashes_gpc( urldecode( $_orderby ) );
+                        $orderby = wp_slash( urldecode( $_orderby ) );
+                        $parsed  = $this->parse_orderby( $orderby );
 
-                        $orderby_array[] = $orderby . ' ' . $this->parse_order( $order );
+                        // Only allow certain values for safety.
+                        if ( ! $parsed ) {
+						    continue;
+					    }
+
+                        $orderby_array[] = $parsed . ' ' . $this->parse_order( $order );
                     }
                     $orderby = implode( ', ', $orderby_array );
 
                 } else {
-                    $q['orderby'] = urldecode( $q['orderby'] );
-                    $q['orderby'] = addslashes_gpc( $q['orderby'] );
+                    $q['orderby'] = wp_slash( urldecode( $q['orderby'] ) );
 
                     foreach ( explode( ' ', $q['orderby'] ) as $i => $orderby ) {
-                        $orderby_array[] = $orderby;
+
+                        $parsed = $this->parse_orderby( $orderby );
+
+                        // Only allow certain values for safety.
+                        if ( ! $parsed ) {
+                            continue;
+                        }
+
+                        $orderby_array[] = $parsed;
                     }
 
                     $orderby = implode( ' ' . $q['order'] . ', ', $orderby_array );
@@ -894,6 +917,8 @@ if ( ! class_exists( 'CT_Query' ) ) :
          * @return array Terms that are not stopwords.
          */
         protected function parse_search_terms( $terms ) {
+            global $ct_table;
+
             $strtolower = function_exists( 'mb_strtolower' ) ? 'mb_strtolower' : 'strtolower';
             $checked = array();
 
@@ -927,15 +952,12 @@ if ( ! class_exists( 'CT_Query' ) ) :
          * @return array Stopwords.
          */
         protected function get_search_stopwords() {
+            global $ct_table;
+
             if ( isset( $this->stopwords ) )
                 return $this->stopwords;
 
-            /* translators: This is a comma-separated list of very common words that should be excluded from a search,
-             * like a, an, and the. These are usually called "stopwords". You should not simply translate these individual
-             * words into your language. Instead, look for and provide commonly accepted stopwords in your language.
-             */
-            $words = explode( ',', _x( 'about,an,are,as,at,be,by,com,for,from,how,in,is,it,of,on,or,that,the,this,to,was,what,when,where,who,will,with,www',
-                'Comma-separated list of search stopwords in your language' ) );
+            $words = explode( ',', ct_get_table_label( $ct_table->name, 'stopwords' ) );
 
             $stopwords = array();
             foreach ( $words as $word ) {
@@ -954,6 +976,46 @@ if ( ! class_exists( 'CT_Query' ) ) :
             $this->stopwords = apply_filters( 'ct_search_stopwords', $stopwords );
             return $this->stopwords;
         }
+
+        /**
+	 * Converts the given orderby alias (if allowed) to a properly-prefixed value.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @global wpdb $wpdb WordPress database abstraction object.
+	 *
+	 * @param string $orderby Alias for the field to order by.
+	 * @return string|false Table-prefixed value to used in the ORDER clause. False otherwise.
+	 */
+	protected function parse_orderby( $orderby ) {
+		global $wpdb, $ct_table;
+
+        $allowed_keys = array(
+            'rand' => 'RAND()',
+        );
+       
+		
+        foreach ($ct_table->db->schema->fields as $key => $value) {
+            $allowed_keys[$key] = "{$ct_table->db->table_name}.{$key}";
+        }
+
+        $allowed_keys = apply_filters( "ct_query_{$ct_table->name}_orderby_allowed_keys", $allowed_keys, $orderby );
+ 
+        
+		// If RAND() contains a seed value, sanitize and add to allowed keys.
+		if ( preg_match( '/RAND\(([0-9]+)\)/i', $orderby, $matches ) ) {
+			$orderby = 'rand_with_seed';
+			$allowed_keys['rand_with_seed'] = sprintf( 'RAND(%s)', (int) $matches[1] );
+		}
+
+		if ( ! isset( $allowed_keys[$orderby] ) )
+			return '';
+
+        $orderby_clause = $allowed_keys[$orderby];  
+
+		return apply_filters( "ct_query_{$ct_table->name}_parse_orderby", $orderby_clause, $orderby );
+		
+	}
 
         /**
          * Parse an 'order' query variable and cast it to ASC or DESC as necessary.

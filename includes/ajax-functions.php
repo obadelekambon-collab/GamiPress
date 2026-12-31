@@ -21,8 +21,29 @@ function gamipress_ajax_get_achievements() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress', 'nonce' );
 
+    $args = map_deep( wp_unslash( $_REQUEST ), 'sanitize_text_field' );
+
+    // Validate requested achievement type(s) against registered achievement types
+    $raw_type = isset( $args['type'] ) ? $args['type'] : '';
+
+    if ( $raw_type === 'all' ) {
+        $valid_types = gamipress_get_achievement_types_slugs();
+    } else if ( is_array( $raw_type ) ) {
+        $valid_types = gamipress_sanitize_achievement_types_slugs_array( array_map( 'trim', array_filter( $raw_type, 'is_string' ) ) );
+    } else if ( is_string( $raw_type ) && $raw_type !== '' ) {
+        $valid_types = gamipress_sanitize_achievement_types_slugs_array( array_map( 'trim', explode( ',', $raw_type ) ) );
+    } else {
+        $valid_types = array();
+    }
+
+    if ( empty( $valid_types ) ) {
+        wp_send_json_error( __( 'The type provided isn\'t a valid registered achievement type.', 'gamipress' ), 403 );
+    }
+
+    $args['type'] = ( $raw_type === 'all' ) ? 'all' : implode( ',', array_unique( $valid_types ) );
+
 	// Send back our successful response
-	wp_send_json_success( gamipress_achievements_shortcode_query( $_REQUEST ) );
+	wp_send_json_success( gamipress_achievements_shortcode_query( $args ) );
 
 }
 add_action( 'wp_ajax_gamipress_get_achievements', 'gamipress_ajax_get_achievements' );
@@ -46,10 +67,28 @@ function gamipress_ajax_get_logs() {
     }
 
     $atts = $_REQUEST;
+    
+	// Change the attribute to display only public logs if current user is different
+    if( $atts['access'] !== 'public' ) {
+        $current_user_id = get_current_user_id();
 
+        // If user is not logged in, force to public
+        if ( $current_user_id === 0 ) $atts['access'] = 'public';
+        // If user ID is different from logged in, force to public
+        if ( $current_user_id !== absint( $atts['user_id'] ) ) $atts['access'] = 'public';
+    }
+	
     // Unset non required shortcode atts
     unset( $atts['action'] );
     unset( $atts['page'] );
+
+	// Sanitize
+    foreach( $atts as $attr => $value ) {
+        $value = sanitize_text_field( $value );
+		$atts[$attr] = str_replace( array( '[', ']' ), '', $value);
+    }
+
+	$atts = shortcode_atts( gamipress_logs_shortcode_defaults(), $atts, 'gamipress_logs' );
 
 	// Send back our successful response
 	wp_send_json_success( gamipress_do_shortcode( 'gamipress_logs', $atts ) );
@@ -70,16 +109,41 @@ function gamipress_ajax_get_user_earnings() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress', 'nonce' );
 
+    // Get current user ID
+    $current_user_id = get_current_user_id();
+
+    // Only logged in users can access earnings through AJAX
+    if( $current_user_id === 0 ) {
+        wp_send_json_error( __( 'You are not allowed to view user earnings.', 'gamipress' ), 403 );
+    }
+	
 	// Set current page var
 	if( isset( $_REQUEST['page'] ) && absint( $_REQUEST['page'] ) > 1 ) {
 		set_query_var( 'paged', absint( $_REQUEST['page'] ) );
     }
 
     $atts = $_REQUEST;
-
+    
     // Unset non required shortcode atts
     unset( $atts['action'] );
     unset( $atts['page'] );
+
+    // Sanitize
+    foreach( $atts as $attr => $value ) {
+        $atts[$attr] = sanitize_text_field( $value );
+		$atts[$attr] = str_replace( array( '[', ']' ), '', $atts[$attr]);
+    }
+
+    $atts = shortcode_atts( gamipress_earnings_shortcode_defaults(), $atts, 'gamipress_earnings' );
+
+    // Check if current user can manage GamiPress
+    if( ! current_user_can( gamipress_get_manager_capability() ) ) {
+
+        // Force current user to prevent access to other users' earnings
+        $atts['current_user'] = 'yes';
+        $atts['user_id'] = $current_user_id;
+
+    }
 
 	// Send back our successful response
 	wp_send_json_success( gamipress_do_shortcode( 'gamipress_earnings', $atts ) );
@@ -166,10 +230,11 @@ function gamipress_ajax_get_users() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress_admin', 'nonce' );
 
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
 	// If no word query sent, initialize it
-	if ( ! isset( $_REQUEST['q'] ) ) {
-		$_REQUEST['q'] = '';
-    }
+	if ( ! isset( $_REQUEST['q'] ) ) $_REQUEST['q'] = '';
 
 	global $wpdb;
 
@@ -247,6 +312,9 @@ function gamipress_ajax_get_posts() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress_admin', 'nonce' );
 
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
 	global $wpdb;
 
 	// Pull back the search string
@@ -254,6 +322,7 @@ function gamipress_ajax_get_posts() {
 
 	// Setup where conditions (initialized with 1=1)
     $where = '1=1';
+    $prepare_args = array();
 
 	// Post type conditional
 	$post_type = ( isset( $_REQUEST['post_type'] ) && ! empty( $_REQUEST['post_type'] ) ? $_REQUEST['post_type'] :  array( 'post', 'page' ) );
@@ -261,23 +330,20 @@ function gamipress_ajax_get_posts() {
 	if ( is_array( $post_type ) ) {
 
 	    // Sanitize all post types given
-        foreach( $post_type as $i => $value ) {
+        foreach( $post_type as $i => $value )
             $post_type[$i] = sanitize_text_field( $value );
-        }
 
-		$post_type = sprintf( ' AND p.post_type IN(\'%s\')', implode( "','", $post_type ) );
+        $where .= ' AND p.post_type IN(' . implode( ',', array_fill( 0, count( $post_type ), '%s' ) ) . ')';
+        $prepare_args = array_merge( $prepare_args, array_values( $post_type ) );
 	} else {
-
-	    // Sanitize the post type
-        $post_type = sanitize_text_field( $post_type );
-
-		$post_type = sprintf( ' AND p.post_type = \'%s\'', $post_type );
+        $where .= ' AND p.post_type = %s';
+        $prepare_args[] = sanitize_text_field( $post_type );
 	}
 
-    $where .= $post_type;
-
 	// Post title and ID conditional
-    $where .= " AND ( p.post_title LIKE '%{$search}%' OR p.ID LIKE '%{$search}%' )";
+    $where .= ' AND ( p.post_title LIKE %s OR p.ID LIKE %s )';
+    $prepare_args[] = '%' . $wpdb->esc_like( $search ) . '%';
+    $prepare_args[] = '%' . $wpdb->esc_like( $search ) . '%';
 
 	// Post status conditional
     $where .= " AND p.post_status IN( 'publish', 'private', 'inherit' )";
@@ -296,7 +362,8 @@ function gamipress_ajax_get_posts() {
 			if( is_array( $query_args ) ) {
 				// If is an array of conditionals, then build the new conditionals
 				foreach( $query_args as $field => $value ) {
-					$where .= " AND p.{$field} = '$value'";
+                    $where .= ' AND p.' . sanitize_key( $field ) . ' = %s';
+                    $prepare_args[] = sanitize_text_field( $value );
 				}
 			} else {
 			    // Leave an extra space if query args doesn't have one
@@ -325,7 +392,8 @@ function gamipress_ajax_get_posts() {
         if( is_array( $extra_query_args ) ) {
             // If is an array of conditionals, then build the new conditionals
             foreach( $extra_query_args as $field => $value ) {
-                $where .= " AND p.{$field} = '$value'";
+                $where .= ' AND p.' . sanitize_key( $field ) . ' = %s';
+                $prepare_args[] = sanitize_text_field( $value );
             }
         } else {
             // Leave an extra space if extra query args doesn't have one
@@ -410,13 +478,14 @@ function gamipress_ajax_get_posts() {
             $from = apply_filters( 'gamipress_ajax_get_posts_site_from', $from, $site_id );
 
 			// On this query, keep $wpdb->posts to get sub site posts
-			$site_results = $wpdb->get_results(
+			$site_results = $wpdb->get_results( $wpdb->prepare(
 				"SELECT p.ID, p.post_title, p.post_type
 				 FROM {$from}
 				 WHERE {$where}
                  ORDER BY {$order_by}
-				 LIMIT {$offset}, {$limit}"
-			);
+				 LIMIT {$offset}, {$limit}",
+                $prepare_args
+            ) );
 
 			// Loop all site results to add the site ID and name
 			foreach( $site_results as $index => $site_result ) {
@@ -429,8 +498,8 @@ function gamipress_ajax_get_posts() {
 
 			// Merge it to all results
 			$results = array_merge( $results, $site_results );
-
-			$count += absint( $wpdb->get_var( "SELECT COUNT(*) FROM {$from} WHERE {$where}" ) );
+			
+			$count += absint( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$from} WHERE {$where}", $prepare_args ) ) );
 
             // Restore current site
             restore_current_blog();
@@ -440,16 +509,17 @@ function gamipress_ajax_get_posts() {
 	} else {
 
 		// On this query, keep $wpdb->posts to get current site posts
-		$results = $wpdb->get_results(
+		$results = $wpdb->get_results( $wpdb->prepare(
 			"SELECT p.ID, p.post_title, p.post_type
              FROM {$from}
              WHERE {$where}
              ORDER BY {$order_by}
-             LIMIT {$offset}, {$limit}"
-		);
+             LIMIT {$offset}, {$limit}",
+            $prepare_args
+        ) );
 
-		$count = absint( $wpdb->get_var( "SELECT COUNT(*) FROM {$from} WHERE {$where}" ) );
-
+		$count = absint( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$from} WHERE {$where}", $prepare_args ) ) );
+		
 	}
 
 	$response = array(
@@ -464,11 +534,164 @@ function gamipress_ajax_get_posts() {
 add_action( 'wp_ajax_gamipress_get_posts', 'gamipress_ajax_get_posts' );
 
 /**
+ * AJAX Helper for selecting requirements
+ *
+ * @since 1.0.0
+ * @updated 1.4.8 Added multisite support
+ */
+function gamipress_ajax_get_requirements() {
+    // Security check, forces to die if not security passed
+    check_ajax_referer( 'gamipress_admin', 'nonce' );
+
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
+    global $wpdb;
+
+    // Pull back the search string
+    $search = isset( $_REQUEST['q'] ) ? esc_sql( $wpdb->esc_like( $_REQUEST['q'] ) ) : '';
+
+    // Setup where conditions (initialized with 1=1)
+    $where = '1=1';
+    $prepare_args = array();
+
+    // Post type conditional
+    $post_type = ( isset( $_REQUEST['post_type'] ) && ! empty( $_REQUEST['post_type'] ) ? $_REQUEST['post_type'] :  gamipress_get_requirement_types_slugs() );
+
+    if ( is_array( $post_type ) ) {
+
+        // Sanitize all post types given
+        foreach( $post_type as $i => $value ) {
+            $post_type[$i] = sanitize_text_field( $value );
+        }
+
+        $where .= ' AND p.post_type IN(' . implode( ',', array_fill( 0, count( $post_type ), '%s' ) ) . ')';
+        $prepare_args = array_merge( $prepare_args, array_values( $post_type ) );
+    } else {
+        $where .= ' AND p.post_type = %s';
+        $prepare_args[] = sanitize_text_field( $post_type );
+    }
+
+    // Post title and ID conditional
+    $where .= ' AND ( p.post_title LIKE %s OR p.ID LIKE %s )';
+    $prepare_args[] = '%' . $wpdb->esc_like( $search ) . '%';
+    $prepare_args[] = '%' . $wpdb->esc_like( $search ) . '%';;
+
+    // Post status conditional
+    $where .= " AND p.post_status = 'publish'";
+
+    // Setup from (from is filtered to allow joins)
+    $posts = GamiPress()->db->posts;
+    $from = "{$posts} AS p";
+
+    /**
+     * Ajax requirements FROM (used on almost every post selector)
+     * Note: Use $_REQUEST for all given parameters
+     *
+     * @since  1.6.6
+     *
+     * @param string $from By default '{GamiPress()->db->posts} AS p'
+     *
+     * @return string
+     */
+    $from = apply_filters( 'gamipress_ajax_get_requirements_from', $from );
+
+    /**
+     * Ajax requirements WHERE (used on almost every post selector)
+     * Note: Use $_REQUEST for all given parameters
+     *
+     * @since  1.6.6
+     *
+     * @param string $where Contains all wheres
+     *
+     * @return string
+     */
+    $where = apply_filters( 'gamipress_ajax_get_requirements_where', $where );
+
+    // Setup order by
+    $order_by = "p.post_type ASC, p.post_parent ASC, p.menu_order DESC";
+
+    /**
+     * Ajax requirements ORDER BY (used on almost every post selector)
+     * Note: Use $_REQUEST for all given parameters
+     *
+     * @since  1.6.6
+     *
+     * @param string $order_by By default 'p.post_type ASC, p.post_parent ASC, p.menu_order DESC'
+     *
+     * @return string
+     */
+    $order_by = apply_filters( 'gamipress_ajax_get_requirements_order_by', $order_by );
+
+    // Pagination args
+    $page = isset( $_REQUEST['page'] ) ? absint( $_REQUEST['page'] ) : 1;
+    $limit = 20;
+    $offset = $limit * ( $page - 1 );
+
+    // On this query, keep $wpdb->posts to get current site posts
+    $results = $wpdb->get_results( $wpdb->prepare(
+        "SELECT p.ID, p.post_title, p.post_type, p.post_parent
+             FROM {$from}
+             WHERE {$where}
+             ORDER BY {$order_by}
+             LIMIT {$offset}, {$limit}",
+        $prepare_args
+    ), ARRAY_A );
+
+    $count = absint( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$from} WHERE {$where}", $prepare_args ) ) );
+
+    $parents = array();
+
+    foreach( $results as $i => $result ) {
+        $parent_id = absint( $result['post_parent'] );
+
+        // Check if parent have been found previously
+        if( ! isset( $parents[$parent_id] ) ) {
+            $parent = $wpdb->get_row( $wpdb->prepare(
+                "SELECT p.post_title, p.post_type
+                 FROM {$posts} AS p
+                 WHERE p.ID = %d
+                 LIMIT 1",
+                $parent_id
+            ), ARRAY_A );
+
+            if( $parent ) {
+                $parents[$parent_id] = $parent;
+            }
+        }
+
+        // Add the parent post type & title
+        $parent = ( isset( $parents[$parent_id] ) ? $parents[$parent_id] : null );
+
+        if( $parent !== null ) {
+            $results[$i]['post_parent_title'] = $parent['post_title'];
+            $results[$i]['post_parent_type'] = $parent['post_type'];
+        }
+    }
+
+    $response = array(
+        'results' => $results,
+        'more_results' => $count > $limit && $count > $offset,
+    );
+
+    // Return our results
+    wp_send_json_success( $response );
+
+}
+add_action( 'wp_ajax_gamipress_get_requirements', 'gamipress_ajax_get_requirements' );
+
+/**
  * AJAX Helper for selecting posts in Shortcode Embedder
  *
  * @since 1.0.0
  */
 function gamipress_ajax_get_achievements_options() {
+
+    // Security check, forces to die if not security passed
+    check_ajax_referer( 'gamipress_admin', 'nonce' );
+
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
 
 	global $wpdb;
 
@@ -522,6 +745,9 @@ function gamipress_achievement_post_ajax_handler() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress_admin', 'nonce' );
 
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
 	$selected = '';
 
     // If requirement_id requested, then retrieve the selected option from this requirement
@@ -533,6 +759,9 @@ function gamipress_achievement_post_ajax_handler() {
     } else if( isset( $_REQUEST['selected'] ) && ! empty( $_REQUEST['selected'] ) ) {
 		$selected = $_REQUEST['selected'];
 	}
+
+    // Sanitize
+    $selected = absint( $selected );
 
 	$achievement_type = sanitize_text_field( $_REQUEST['achievement_type'] );
 	$exclude_posts = isset( $_REQUEST['excluded_posts'] ) ? (array) $_REQUEST['excluded_posts'] : array();
@@ -568,7 +797,8 @@ function gamipress_achievement_post_ajax_handler() {
     // Setup our output
     $output = '<option value="">' . sprintf( __( 'Choose the %s', 'gamipress' ), $singular_name ) . '</option>';
     foreach ( $achievements as $achievement ) {
-        $output .= '<option value="' . $achievement->ID . '" ' . selected( $selected, $achievement->ID, false ) . '>' . $achievement->post_title . '</option>';
+        $achievement_id = absint( $achievement->ID );
+        $output .= '<option value="' . $achievement_id . '" ' . selected( $selected, $achievement_id, false ) . '>' . esc_html( $achievement->post_title ) . '</option>';
     }
 
     // Send back our results and die like a man
@@ -588,6 +818,9 @@ function gamipress_ajax_get_ranks_options_html() {
     // Security check, forces to die if not security passed
     check_ajax_referer( 'gamipress_admin', 'nonce' );
 
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
 	global $wpdb;
 
 	// Post type conditional
@@ -600,7 +833,8 @@ function gamipress_ajax_get_ranks_options_html() {
             $post_type[$i] = sanitize_text_field( $value );
         }
 
-		$post_type = sprintf( 'AND p.post_type IN(\'%s\')', implode( "','", $post_type ) );
+        $post_type_where = sprintf( 'AND p.post_type IN( %s )', implode( ',', array_fill( 0, count( $post_type ), '%s' ) ) );
+        $post_type_values = array_values( $post_type );
 		$singular_name = __( 'Rank', 'gamipress' );
 	} else {
 
@@ -608,7 +842,8 @@ function gamipress_ajax_get_ranks_options_html() {
         $post_type = sanitize_text_field( $post_type );
 
 		$singular_name = gamipress_get_rank_type_singular( $post_type, true );
-		$post_type = sprintf( 'AND p.post_type = \'%s\'', $post_type );
+        $post_type_where = 'AND p.post_type = %s';
+        $post_type_values = array( $post_type );
 	}
 
 	$selected = '';
@@ -623,20 +858,25 @@ function gamipress_ajax_get_ranks_options_html() {
 		$selected = $_REQUEST['selected'];
 	}
 
+    // Sanitize
+    $selected = absint( $selected );
+
 	$posts = GamiPress()->db->posts;
 
-	$ranks = $wpdb->get_results(
+	$ranks = $wpdb->get_results( $wpdb->prepare(
 	    "SELECT p.ID, p.post_title
 		FROM {$posts} AS p
 		WHERE p.post_status IN( 'publish', 'private', 'inherit' )
-        {$post_type}
-		ORDER BY p.post_type ASC, p.menu_order DESC"
-    );
+        {$post_type_where}
+		ORDER BY p.post_type ASC, p.menu_order DESC",
+        $post_type_values
+    ) );
 
 	// Setup our output
 	$output = '<option value="">' . sprintf( __( 'Choose the %s', 'gamipress' ), $singular_name ) . '</option>';
 	foreach ( $ranks as $rank ) {
-		$output .= '<option value="' . $rank->ID . '" ' . selected( $selected, $rank->ID, false ) . '>' . $rank->post_title . '</option>';
+        $rank_id = absint( $rank->ID );
+		$output .= '<option value="' . $rank_id . '" ' . selected( $selected, $rank_id, false ) . '>' . esc_html( $rank->post_title ) . '</option>';
 	}
 
 	// Send back our results and die like a man
@@ -652,6 +892,12 @@ add_action( 'wp_ajax_gamipress_get_ranks_options_html', 'gamipress_ajax_get_rank
  * @since 1.3.1
  */
 function gamipress_ajax_get_ranks_options() {
+    // Security check, forces to die if not security passed
+    check_ajax_referer( 'gamipress_admin', 'nonce' );
+
+    if( ! current_user_can( gamipress_get_manager_capability() ) )
+        wp_send_json_error( __( 'You can not perform this action', 'gamipress' ) );
+
 	global $wpdb;
 
 	// Pull back the search string
@@ -666,31 +912,31 @@ function gamipress_ajax_get_ranks_options() {
 	if ( is_array( $post_type ) ) {
 
         // Sanitize all post types given
-        foreach( $post_type as $i => $value ) {
+        foreach( $post_type as $i => $value )
             $post_type[$i] = sanitize_text_field( $value );
-        }
 
-		$post_type = sprintf( 'AND p.post_type IN(\'%s\')', implode( "','", $post_type ) );
+        $post_type_where = sprintf( 'AND p.post_type IN( %s )', implode( ',', array_fill( 0, count( $post_type ), '%s' ) ) );
+        $post_type_values = array_values( $post_type );
 
 		$select = 'p.ID, p.post_title, p.post_type';
 	} else {
-
-        // Sanitize the post type
-        $post_type = sanitize_text_field( $post_type );
-
-		$post_type = sprintf( 'AND p.post_type = \'%s\'', $post_type );
+        $post_type_where = 'AND p.post_type = %s';
+        $post_type_values = array( sanitize_text_field( $post_type ) );
 	}
 
-	$posts    	= GamiPress()->db->posts;
+	$posts = GamiPress()->db->posts;
 
 	$ranks = $wpdb->get_results( $wpdb->prepare(
 		"SELECT {$select}
 		FROM {$posts} AS p
 		WHERE p.post_status IN( 'publish', 'private', 'inherit' )
-        {$post_type}
+        {$post_type_where}
 		 AND p.post_title LIKE %s
 		ORDER BY p.post_type ASC, p.menu_order DESC",
-		"%%{$search}%%"
+        array_merge(
+            $post_type_values,
+            array( '%' . $wpdb->esc_like( $search ) . '%' )
+        )
 	) );
 
 	// Return our results
@@ -783,11 +1029,18 @@ function gamipress_ajax_unlock_achievement_with_points() {
 		wp_send_json_error( $message );
     }
 
-	// Deduct points to user
-	gamipress_deduct_points_to_user( $user_id, $points, $points_type, array(
+	// Deduct points to user atomically
+	$updated_points = gamipress_expend_points_to_user( $user_id, $points, $points_type, array(
 		'log_type' => 'points_expend',
-		'reason' => gamipress_get_option( 'points_expended_log_pattern', __( '{user} expended {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) )
+		'reason' => apply_filters( 'gamipress_points_expended_log_pattern', __( '{user} expended {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) )
 	) );
+
+	if ( $updated_points === false ) {
+		$message = sprintf( __( 'Insufficient %s.', 'gamipress' ), $points_label );
+		$message = apply_filters( 'gamipress_unlock_achievement_with_points_insufficient_points_message', $message, $achievement_id, $user_id, $points, $points_type );
+
+		wp_send_json_error( $message );
+	}
 
 	// Award the achievement to the user
 	gamipress_award_achievement_to_user( $achievement_id, $user_id );
@@ -795,7 +1048,10 @@ function gamipress_ajax_unlock_achievement_with_points() {
 	$congratulations = gamipress_get_post_meta( $achievement_id, '_gamipress_congratulations_text' );
 
 	if( empty( $congratulations ) )
-		$congratulations = sprintf( __( 'Congratulations! You unlocked the %s %s.', 'gamipress' ), $achievement_type['singular_name'], $achievement->post_title );
+		$congratulations = sprintf( __( 'Congratulations! You unlocked the %s %s.', 'gamipress' ), $achievement_type['singular_name'], esc_html( $achievement->post_title ) );
+
+    $congratulations = wpautop( $congratulations );
+    $congratulations = do_shortcode( $congratulations );
 
 	// Filter to change congratulations message
 	$congratulations = apply_filters( 'gamipress_achievement_unlocked_with_points_congratulations', $congratulations, $achievement_id, $user_id, $points, $points_type );
@@ -913,19 +1169,30 @@ function gamipress_ajax_unlock_rank_with_points() {
         wp_send_json_error( $message );
     }
 
-	// Deduct points to user
-	gamipress_deduct_points_to_user( $user_id, $points, $points_type, array(
+	// Deduct points to user atomically
+	$updated_points = gamipress_expend_points_to_user( $user_id, $points, $points_type, array(
 		'log_type' => 'points_expend',
-		'reason' => gamipress_get_option( 'points_expended_log_pattern', __( '{user} expended {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) )
+		'reason' => apply_filters( 'gamipress_points_expended_log_pattern', __( '{user} expended {points} {points_type} for a new total of {total_points} {points_type}', 'gamipress' ) )
 	) );
+
+	if ( $updated_points === false ) {
+		$message = sprintf( __( 'Insufficient %s.', 'gamipress' ), $points_label );
+		$message = apply_filters( 'gamipress_unlock_rank_with_points_insufficient_points_message', $message, $rank_id, $user_id, $points, $points_type );
+
+		wp_send_json_error( $message );
+	}
 
 	// Award the rank to the user
 	gamipress_update_user_rank( $user_id, $rank_id );
 
 	$congratulations = gamipress_get_post_meta( $rank_id, '_gamipress_congratulations_text' );
 
-	if( empty( $congratulations ) )
-		$congratulations = sprintf( __( 'Congratulations! You reached to the %s %s.', 'gamipress' ), $rank_type['singular_name'], $rank->post_title );
+	if( empty( $congratulations ) ) {
+		$congratulations = sprintf( __( 'Congratulations! You reached to the %s %s.', 'gamipress' ), $rank_type['singular_name'], esc_html( $rank->post_title ) );
+    }
+
+    $congratulations = wpautop( $congratulations );
+    $congratulations = do_shortcode( $congratulations );
 
 	// Filter to change congratulations message
 	$congratulations = apply_filters( 'gamipress_rank_unlocked_with_points_congratulations', $congratulations, $rank_id, $user_id, $points, $points_type );

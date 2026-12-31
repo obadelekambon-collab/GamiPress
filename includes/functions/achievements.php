@@ -19,11 +19,20 @@ if( !defined( 'ABSPATH' ) ) exit;
  */
 function gamipress_is_achievement( $post = null ) {
 
-	// Assume we are working with an achievement object
 	$return = true;
 
+    if( gettype($post) === 'string' ) {
+        if( is_numeric($post) ) {
+            $post_type = gamipress_get_post_type( $post );
+        } else {
+            $post_type = $post;
+        }
+    } else {
+        $post_type = gamipress_get_post_type( $post );
+    }
+
 	// If post type is NOT a registered achievement type, it cannot be an achievement
-	if ( ! in_array( gamipress_get_post_type( $post ), gamipress_get_achievement_types_slugs() ) ) {
+	if ( ! in_array( $post_type, gamipress_get_achievement_types_slugs() ) ) {
 		$return = false;
 	}
 
@@ -40,11 +49,6 @@ function gamipress_is_achievement( $post = null ) {
  * @return array       An array of the queried achievements
  */
 function gamipress_get_achievements( $args = array() ) {
-
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-		return gamipress_get_achievements_old( $args );
-	}
 
 	// Setup our defaults
 	$defaults = array(
@@ -148,19 +152,6 @@ function gamipress_get_children_of_achievement( $achievement_id = 0 ) {
  */
 function gamipress_get_step_achievement( $step_id = 0 ) {
 
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-
-		$achievement = gamipress_get_parent_of_achievement( $step_id );
-
-		if( $achievement ) {
-			return $achievement;
-		} else {
-			return false;
-		}
-
-	}
-
 	// Grab the current post ID if no step ID was specified
 	if ( ! $step_id ) {
 		global $post;
@@ -190,12 +181,6 @@ function gamipress_get_step_achievement( $step_id = 0 ) {
  * @return array                    An array of post objects with the achievement's steps
  */
 function gamipress_get_achievement_steps( $achievement_id = 0, $post_status = 'publish' ) {
-
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-		// gamipress_get_assigned_requirements() has backward compatibility and merge new and old results
-		return gamipress_get_assigned_requirements( $achievement_id, 'step', $post_status );
-	}
 
     // Grab the current post ID if no achievement_id was specified
     if ( ! $achievement_id ) {
@@ -501,11 +486,6 @@ function gamipress_get_user_earned_achievement_types( $user_id = 0 ){
  */
 function gamipress_get_dependent_achievements( $achievement_id = 0 ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_dependent_achievements_old( $achievement_id );
-    }
-
 	global $wpdb;
 
 	// Grab the current achievement ID if none specified
@@ -555,11 +535,6 @@ function gamipress_get_dependent_achievements( $achievement_id = 0 ) {
  * @return array                   An array of achievements that are dependent on the given achievement
  */
 function gamipress_get_required_achievements_for_achievement( $achievement_id = 0, $post_status = 'publish' ) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_required_achievements_for_achievement_old( $achievement_id );
-    }
 
 	global $wpdb;
 
@@ -641,7 +616,9 @@ function gamipress_get_points_based_achievements( $points_type = '' ) {
 			'points-balance',					// (m2.meta_value) Requirements based on points balance
 			'points'							// (m3.meta_value) Achievements earned by points
 		) );
-
+		
+		$achievements = gamipress_sort_triggered_rank_requirements( $achievements );
+		
 		// Store these posts to a transient for 1 day
 		gamipress_set_transient( "gamipress_{$points_type}_based_achievements", $achievements, 60*60*24 );
 	}
@@ -777,14 +754,14 @@ add_action( 'trash_post', 'gamipress_bust_rank_based_achievements_cache' );
 function gamipress_get_achievement_post_thumbnail( $post_id = 0, $image_size = 'gamipress-achievement', $class = 'gamipress-achievement-thumbnail' ) {
 
 	// Get our achievement thumbnail
-	$image = get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
+	$image = gamipress_get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
 
-	// If we don't have an image...
+	// If achievement don't have an image...
 	if ( ! $image ) {
 
 		// Grab our achievement type's post thumbnail
 		$achievement = get_page_by_path( gamipress_get_post_type( $post_id ), OBJECT, 'achievement-type' );
-		$image = is_object( $achievement ) ? get_the_post_thumbnail( $achievement->ID, $image_size, array( 'class' => $class ) ) : false;
+		$image = is_object( $achievement ) ? gamipress_get_the_post_thumbnail( $achievement->ID, $image_size, array( 'class' => $class ) ) : false;
 
 		// If we still have no image
 		if ( ! $image ) {
@@ -855,7 +832,7 @@ function gamipress_get_achievement_earners( $achievement_id = 0, $args = array()
     );
 
     // On multisite, get earners only of the current site
-    if( gamipress_is_network_wide_active() ) {
+	if( is_multisite() && ! gamipress_is_network_wide_active() ) {   
         $from .= "LEFT JOIN {$wpdb->usermeta} AS umcap ON ( umcap.user_id = u.user_id ) ";
         $where .= "AND umcap.meta_key = '" . $wpdb->get_blog_prefix( gamipress_get_original_site_id() ) . "capabilities' ";
     }
@@ -874,15 +851,25 @@ function gamipress_get_achievement_earners( $achievement_id = 0, $args = array()
 
     $args = wp_parse_args( $args, $defaults );
 
-    // Setup limit
-    if( (int)( $args['limit'] ) > 0 ) {
-        $limit = '0, ' . $args['limit'];
-    }
+    // Sanitization
+    $args['limit'] = (int) $args['limit'];
+    $args['order'] = gamipress_validate_from_array( strtoupper( $args['order'] ), array( 'ASC', 'DESC' ), 'DESC' );
 
-    // Setup order by
-    if( ! empty( $args['orderby'] ) ) {
+    // Setup FROM
+    if( ! empty( $args['from'] ) )
+        $from .= $args['from'];
+
+    // Setup WHERE
+    if( ! empty( $args['where'] ) )
+        $where .= $args['where'];
+
+    // Setup LIMIT
+    if( (int)( $args['limit'] ) > 0 )
+        $limit = '0, ' . $args['limit'];
+
+    // Setup ORDER BY
+    if( ! empty( $args['orderby'] ) )
         $order_by = $args['orderby'] . ' ' .  $args['order'];
-    }
 
 	$earners = $wpdb->get_col(
 	    "SELECT u.user_id
@@ -1207,12 +1194,6 @@ function gamipress_update_achievements_achievement_types( $original_type = '', $
  */
 function gamipress_update_earned_meta_achievement_types( $original_type = '', $new_type = '' ) {
 
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-		gamipress_update_earned_meta_achievement_types_old( $original_type, $new_type );
-		return;
-	}
-
 	// Setup CT object
 	$ct_table = ct_setup_table( 'gamipress_user_earnings' );
 
@@ -1339,19 +1320,19 @@ add_filter( 'post_updated_messages', 'gamipress_achievement_type_update_messages
  *
  * @since   1.0.0
  * @updated 1.4.7 Added $trigger parameter
- * @udated tambaqui fork Added $log_meta parameter
  *
  * @param int       $user_id        The user ID
  * @param int       $achievement_id The associated achievement ID
  * @param int       $admin_id       An admin ID (if admin-awarded)
  * @param string    $trigger        The trigger that fires this function
- * @param array    $log_meta       Log meta
  */
-function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id = 0, $trigger = '', $log_meta = array() ) {
+function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id = 0, $trigger = '' ) {
 
     $post_type = gamipress_get_post_type( $achievement_id );
 
-	$log_meta['achievement_id'] = $achievement_id;
+	$log_meta = array(
+		'achievement_id' => $achievement_id,
+	);
 
 	$access = 'public';
 
@@ -1360,7 +1341,7 @@ function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin
 		$type = 'achievement_award';
 		$access = 'private';
 
-		$log_meta['pattern'] =  gamipress_get_option( 'achievement_awarded_log_pattern', __( '{admin} awarded {user} with the the {achievement} {achievement_type}', 'gamipress' ) );
+		$log_meta['pattern'] =  apply_filters( 'gamipress_achievement_awarded_log_pattern', __( '{admin} awarded {user} with the the {achievement} {achievement_type}', 'gamipress' ) );
 		$log_meta['admin_id'] = $admin_id;
 
         if( empty( $trigger ) ) {
@@ -1370,9 +1351,9 @@ function gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin
 		$type = 'achievement_earn';
 
         if( in_array( $post_type, gamipress_get_requirement_types_slugs() ) ) {
-            $log_meta['pattern'] = gamipress_get_option( 'requirement_complete_log_pattern', __( '{user} completed the {achievement_type} {achievement}', 'gamipress' ) );
+            $log_meta['pattern'] = apply_filters( 'gamipress_requirement_complete_log_pattern', __( '{user} completed the {achievement_type} {achievement}', 'gamipress' ) );
         } else {
-            $log_meta['pattern'] = gamipress_get_option( 'achievement_earned_log_pattern', __( '{user} unlocked the {achievement} {achievement_type}', 'gamipress' ) );
+            $log_meta['pattern'] = apply_filters( 'gamipress_achievement_earned_log_pattern', __( '{user} unlocked the {achievement} {achievement_type}', 'gamipress' ) );
         }
 
         if( empty( $trigger ) ) {

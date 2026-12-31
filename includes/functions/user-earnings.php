@@ -27,10 +27,16 @@ function gamipress_insert_user_earning( $user_id = 0, $data = array(), $meta = a
     // Setup table
     $ct_table = ct_setup_table( 'gamipress_user_earnings' );
 
+    $user_id = absint( $user_id );
+
+    if( $user_id === 0 ) {
+        $user_id = get_current_user_id();
+    }
+
     // Post data
     $data = wp_parse_args( $data, array(
         'title'	        => '',
-        'user_id'	    => $user_id === 0 ? get_current_user_id() : absint( $user_id ),
+        'user_id'	    => $user_id,
         'post_id'	    => 0,
         'post_type' 	=> '',
         'points'	    => 0,
@@ -42,6 +48,50 @@ function gamipress_insert_user_earning( $user_id = 0, $data = array(), $meta = a
     if( empty( $data['title'] ) && absint( $data['post_id'] ) !== 0 ) {
         $data['title'] = gamipress_get_post_field( 'post_title', $data['post_id'] );
     }
+
+    /**
+     * Filter available to override the user earning data
+     *
+     * @since  6.9.8
+     *
+     * @param  array    $data               User earning data
+     * @param  array    $meta               User earning meta data
+     * @param  int      $user_id  	        The user ID
+     *
+     * @return array
+     */
+    $data = apply_filters( 'gamipress_insert_user_earning_data', $data, $meta, $user_id );
+
+    /**
+     * Filter available to override the user earning metadata
+     *
+     * @since  6.9.8
+     *
+     * @param  array    $meta               User earning meta data
+     * @param  array    $data               User earning data
+     * @param  int      $user_id  	        The user ID
+     *
+     * @return array
+     */
+    $meta = apply_filters( 'gamipress_insert_user_earning_meta', $meta, $data, $user_id );
+
+    /**
+     * Filter to allow insert earnings to user
+     *
+     * @since 7.0.5
+     *
+     * @param bool      
+     * @param  array    $data               User earning data
+     * @param  array    $meta               User earning meta data
+     * @param  int      $user_id  	        The user ID
+	 * 
+	 * @return bool
+     */
+    $allow = apply_filters( 'gamipress_allow_insert_user_earning_to_user', true, $user_id, $data, $meta );
+	
+	if ( ! $allow ) {
+		return 0;
+	}
 
     // Store user earning entry
     $user_earning_id = $ct_table->db->insert( $data );
@@ -68,26 +118,50 @@ function gamipress_insert_user_earning( $user_id = 0, $data = array(), $meta = a
     // Store user earning meta data
     if ( $user_earning_id && ! empty( $meta ) ) {
 
-        $metas = array();
+        $user_earnings_meta = GamiPress()->db->user_earnings_meta;
 
         foreach ( (array) $meta as $key => $value ) {
+            $original_meta_key = $key; 
+            $original_meta_value = $value;
+
             // Sanitize vars
             $meta_key = '_gamipress_' . sanitize_key( $key );
             $meta_key = wp_unslash( $meta_key );
-            $meta_value = wp_unslash( $value );
-            $meta_value = esc_sql( $meta_value );
+
+            // Sanitize meta value
+            $meta_value = gamipress_sanitize_user_earning_meta_value( $value, $meta_key, $original_meta_value, $original_meta_key, $data, $meta );
+
+            $meta_value = wp_unslash( $meta_value );
             $meta_value = sanitize_meta( $meta_key, $meta_value, $ct_table->name );
             $meta_value = maybe_serialize( $meta_value );
 
-            // Setup the insert value
-            $metas[] = $wpdb->prepare( '%d, %s, %s', array( $user_earning_id, $meta_key, $meta_value ) );
+            /**
+             * Filter to override the meta value
+             *
+             * @since 1.0.0
+             * 
+             * @param string    $meta_value             The parsed meta value
+             * @param string    $meta_key               The parsed meta key
+             * @param string    $original_meta_value    The original meta value
+             * @param string    $original_meta_key      The original meta key
+             * @param array     $data                   The data (includes the id key)
+             * @param array     $meta                   The original meta data
+             *
+             * @return mixed
+             */
+            $meta_value = apply_filters( 'gamipress_insert_user_earning_meta_value', $meta_value, $meta_key, $original_meta_value, $original_meta_key, $data, $meta );
+
+            // Insert meta row safely
+            $wpdb->insert(
+                $user_earnings_meta,
+                array(
+                    'user_earning_id' => $user_earning_id,
+                    'meta_key'        => $meta_key,
+                    'meta_value'      => $meta_value,
+                ),
+                array( '%d', '%s', '%s' )
+            );
         }
-
-        $user_earnings_meta = GamiPress()->db->user_earnings_meta;
-        $metas = implode( '), (', $metas );
-
-        // Since the user earning is recently inserted, is faster to run a single query to insert all metas instead of insert them one-by-one
-        $wpdb->query( "INSERT INTO {$user_earnings_meta} (user_earning_id, meta_key, meta_value) VALUES ({$metas})" );
 
     }
 
@@ -107,6 +181,37 @@ function gamipress_insert_user_earning( $user_id = 0, $data = array(), $meta = a
 
     return $user_earning_id;
 
+}
+
+/**
+ * Sanitize the meta value
+ *
+ * @since 1.0.0
+ * 
+ * @param string    $meta_value             The parsed meta value
+ * @param string    $meta_key               The parsed meta key
+ * @param string    $original_meta_value    The original meta value
+ * @param string    $original_meta_key      The original meta key
+ * @param array     $data                   The data (includes the id key)
+ * @param array     $meta                   The original meta data
+ *
+ * @return mixed
+ */
+function gamipress_sanitize_user_earning_meta_value( $meta_value, $meta_key, $original_meta_value, $original_meta_key, $data, $meta ) {
+
+    if( is_string( $meta_value ) ) {
+        $meta_value = wp_kses_post( $meta_value );
+    } else if( is_array( $meta_value ) ) {
+        array_walk_recursive( $meta_value, function( &$value ) {
+            if( is_string( $value ) ) {
+                $value = wp_kses_post( $value );
+            }
+        } );
+    }
+
+    $meta_value = apply_filters( 'gamipress_sanitize_user_earning_meta_value', $meta_value, $meta_key, $original_meta_value, $original_meta_key, $data, $meta );
+
+    return $meta_value;
 }
 
 /**
@@ -134,6 +239,30 @@ function gamipress_get_earnings_count( $query = array() ) {
 }
 
 /**
+ * Get a specific earning points sum
+ *
+ * @since  1.8.6
+ *
+ * @param  array $query User earning query parameters
+ *
+ * @return int          The sum of points of user earnings found
+ */
+function gamipress_get_earnings_points_sum( $query = array() ) {
+
+    global $wpdb;
+
+    $where = gamipress_get_earnings_where( $query );
+
+    // Merge all wheres
+    $where = implode( ' AND ', $where );
+
+    $user_earnings = GamiPress()->db->user_earnings;
+
+    return absint( $wpdb->get_var( "SELECT SUM(ue.points) FROM {$user_earnings} AS ue WHERE {$where}" ) );
+
+}
+
+/**
  * Get the last earning
  *
  * @since  2.1.2
@@ -146,7 +275,9 @@ function gamipress_get_last_earning( $query = array() ) {
 
     $query['limit'] = 1;
 
-    return gamipress_get_last_earnings( $query );
+    $results = gamipress_get_last_earnings( $query );
+
+    return count( $results ) === 1 ? $results[0] : $results;
 
 }
 
@@ -196,7 +327,7 @@ function gamipress_get_last_earning_id( $query = array() ) {
 
     $user_earnings = GamiPress()->db->user_earnings;
 
-    return $wpdb->get_var( "SELECT ue.user_earning_id FROM {$user_earnings} AS ue WHERE {$where} ORDER BY ue.date DESC LIMIT 1" );
+    return $wpdb->get_var( $wpdb->prepare( "SELECT ue.user_earning_id FROM {$user_earnings} AS ue WHERE {$where} ORDER BY ue.date DESC LIMIT 1" ) );
 
 }
 
@@ -321,6 +452,21 @@ function gamipress_get_earnings_where( $query = array() ) {
         $where[] = 'ue.points_type IN ( "' . implode( '", "', $query['points_type'] ) . '" )';
     } else if ( ! empty( $query['points_type'] ) ) {
         $where[] = 'ue.points_type = "' . $query['points_type'] . '"';
+    }
+
+    // Points
+    if( isset( $query['points'] ) ) {
+
+        $compare = '=';
+
+        if( isset( $query['points_compare'] ) ) {
+            $allowed_operators = array( '=', '<', '>', '<=', '>=' );
+            if( in_array( $query['points_compare'], $allowed_operators ) ) {
+                $compare = $query['points_compare'];
+            }
+        }
+
+        $where[] = 'ue.points ' . $compare . ' ' . $query['points'];
     }
 
     // Since

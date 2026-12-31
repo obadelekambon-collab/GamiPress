@@ -25,10 +25,10 @@ $user_settings = gamipress_get_user_email_settings( $a['user_id'] ); ?>
     <?php // Loop sections ?>
     <?php foreach( $a['email_settings'] as $section => $section_args ) : ?>
 
-        <table class="gamipress-email-settings-table gamipress-email-settings-table-<?php echo $section; ?>">
+        <table class="gamipress-email-settings-table gamipress-email-settings-table-<?php echo esc_attr( $section ); ?>">
             <thead>
             <tr>
-                <th class="gamipress-email-settings-header-setting"><?php echo $section_args['label']; ?></th>
+                <th class="gamipress-email-settings-header-setting"><?php echo esc_html( $section_args['label'] ); ?></th>
                 <th class="gamipress-email-settings-header-yes"><?php _e( 'Yes', 'gamipress' ); ?></th>
                 <th class="gamipress-email-settings-header-no"><?php _e( 'No', 'gamipress' ); ?></th>
             </tr>
@@ -37,22 +37,22 @@ $user_settings = gamipress_get_user_email_settings( $a['user_id'] ); ?>
                 <?php // Loop each section settings ?>
                 <?php foreach( $section_args['settings'] as $setting => $label ) :
                     $user_setting = ( isset( $user_settings[$setting] ) ? $user_settings[$setting] : 'yes' ); ?>
-                    <tr id="gamipress-email-settings-<?php echo $setting; ?>">
+                    <tr id="gamipress-email-settings-<?php echo esc_attr( $setting ); ?>">
                         <td class="gamipress-email-settings-column-setting">
                             <div class="gamipress-email-settings-loader" style="display: none;">
                                 <div class="gamipress-email-settings-saving"><?php _e( 'Saving...', 'gamipress' ); ?></div>
                                 <div class="gamipress-email-settings-saved"><?php _e( 'Saved!', 'gamipress' ); ?></div>
                             </div>
-                            <?php echo $label; ?>
+                            <?php echo esc_html( $label ); ?>
                         </td>
                         <td class="gamipress-email-settings-column-yes">
                             <div class="gamipress-email-settings-radio">
-                                <input type="radio" name="gamipress_email_settings[<?php echo $setting; ?>]" value="yes" <?php checked( $user_setting, 'yes' ); ?>>
+                                <input type="radio" name="gamipress_email_settings[<?php echo esc_attr( $setting ); ?>]" value="yes" <?php checked( $user_setting, 'yes' ); ?>>
                             </div>
                         </td>
                         <td class="gamipress-email-settings-column-no">
                             <div class="gamipress-email-settings-radio">
-                                <input type="radio" name="gamipress_email_settings[<?php echo $setting; ?>]" value="no" <?php checked( $user_setting, 'no' ); ?>>
+                                <input type="radio" name="gamipress_email_settings[<?php echo esc_attr( $setting ); ?>]" value="no" <?php checked( $user_setting, 'no' ); ?>>
                             </div>
                         </td>
                     </tr>

@@ -25,7 +25,8 @@ function gamipress_register_logs_shortcode() {
         'fields'      => array(
             'type' => array(
                 'name'              => __( 'Log Type(s)', 'gamipress' ),
-                'description'       => __( 'Log type(s) to display.', 'gamipress' ),
+                'tooltip'           => __( 'Log type(s) to display.', 'gamipress' ),
+                'label_cb'          => 'cmb_tooltip_label_cb',
                 'shortcode_desc'    => __( 'Single or comma-separated list of log type(s) to display.', 'gamipress' ),
                 'type'              => 'advanced_select',
                 'multiple'          => true,
@@ -37,23 +38,26 @@ function gamipress_register_logs_shortcode() {
                 'default'           => 'all',
             ),
             'current_user' => array(
-                'name'        => __( 'Current User', 'gamipress' ),
-                'description' => __( 'Show logs of the current logged in user.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
+                'name'      => __( 'Current User', 'gamipress' ),
+                'tooltip'   => __( 'Show logs of the current logged in user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
             ),
             'user_id' => array(
-                'name'        => __( 'User', 'gamipress' ),
-                'description' => __( 'Show logs by a specific user. Leave blank to show logs of all users.', 'gamipress' ),
-                'type'        => 'select',
-                'default'     => '',
+                'name'      => __( 'User', 'gamipress' ),
+                'tooltip'   => __( 'Show logs by a specific user. Leave blank to show logs of all users.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'default'   => '',
                 'options_cb'  => 'gamipress_options_cb_users'
             ),
             'access' => array(
-                'name'        => __( 'Log Access', 'gamipress' ),
-                'description' => __( 'Set the access type of logs to display. Some logs has a private access like event trigger logs.', 'gamipress' ),
-                'type'        => 'select',
-                'options'     => array(
+                'name'      => __( 'Log Access', 'gamipress' ),
+                'tooltip'   => __( 'Set the access type of logs to display. Some logs has a private access like event trigger logs.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'options'   => array(
                     'any'       => __( 'Any', 'gamipress' ),
                     'public'    => __( 'Public', 'gamipress' ),
                     'private'   => __( 'Private', 'gamipress' ),
@@ -61,23 +65,26 @@ function gamipress_register_logs_shortcode() {
                 'default'     => 'any',
             ),
             'limit' => array(
-                'name'        => __( 'Limit', 'gamipress' ),
-                'description' => __( 'Number of log entries to display.', 'gamipress' ),
-                'type'        => 'text',
-                'default'     => 10,
+                'name'      => __( 'Limit', 'gamipress' ),
+                'tooltip'   => __( 'Number of log entries to display.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
+                'default'   => 10,
             ),
             'pagination' => array(
-                'name'        => __( 'Enable Pagination', 'gamipress' ),
-                'description' => __( 'Show pagination links to navigate through all logs.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Enable Pagination', 'gamipress' ),
+                'tooltip'   => __( 'Show pagination links to navigate through all logs.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'orderby' => array(
-                'name'        => __( 'Order By', 'gamipress' ),
-                'description' => __( 'Parameter to use for sorting.', 'gamipress' ),
-                'type'        => 'select',
-                'options'      => array(
+                'name'      => __( 'Order By', 'gamipress' ),
+                'tooltip'   => __( 'Parameter to use for sorting.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'options'   => array(
                     'date'       => __( 'Date', 'gamipress' ),
                     'log_id'     => __( 'Log ID', 'gamipress' ),
                     'title'      => __( 'Log Title', 'gamipress' ),
@@ -87,21 +94,24 @@ function gamipress_register_logs_shortcode() {
                 'default_cb'     => 'gamipress_logs_order_by_default_cb', // Added this callback to avoid CMB2 warning about 'date' function
             ),
             'order' => array(
-                'name'        => __( 'Order', 'gamipress' ),
-                'description' => __( 'Sort order.', 'gamipress' ),
-                'type'        => 'select',
-                'options'      => array( 'DESC' => __( 'Descending', 'gamipress' ), 'ASC' => __( 'Ascending', 'gamipress' ) ),
-                'default'     => 'DESC',
+                'name'      => __( 'Order', 'gamipress' ),
+                'tooltip'   => __( 'Sort order.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'options'   => array( 'DESC' => __( 'Descending', 'gamipress' ), 'ASC' => __( 'Ascending', 'gamipress' ) ),
+                'default'   => 'DESC',
             ),
             'include' => array(
-                'name'              => __( 'Include', 'gamipress' ),
-                'description'       => __( 'Comma-separated list of specific log entries IDs to include.', 'gamipress' ),
-                'type'              => 'text',
+                'name'      => __( 'Include', 'gamipress' ),
+                'tooltip'   => __( 'Comma-separated list of specific log entries IDs to include.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
             ),
             'exclude' => array(
-                'name'              => __( 'Exclude', 'gamipress' ),
-                'description'       => __( 'Comma-separated list of specific log entries IDs to exclude.', 'gamipress' ),
-                'type'              => 'text',
+                'name'      => __( 'Exclude', 'gamipress' ),
+                'tooltip'   => __( 'Comma-separated list of specific log entries IDs to exclude.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
             ),
         ),
     ) );
@@ -121,11 +131,6 @@ add_action( 'init', 'gamipress_register_logs_shortcode' );
  */
 function gamipress_logs_shortcode( $atts = array(), $content = '' ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-        return gamipress_logs_shortcode_old( $atts );
-    }
-
     global $gamipress_template_args;
 
     // Initialize GamiPress template args global
@@ -133,18 +138,7 @@ function gamipress_logs_shortcode( $atts = array(), $content = '' ) {
 
     $shortcode = 'gamipress_logs';
 
-    $atts = shortcode_atts( array(
-        'type'          => 'all',
-        'current_user'  => 'no',
-        'user_id'       => '0',
-        'access'        => 'any',
-        'limit'         => '10',
-        'pagination'    => 'yes',
-        'orderby'       => 'date',
-        'order'         => 'ASC',
-        'include'       => '',
-        'exclude'       => '',
-    ), $atts, $shortcode );
+    $atts = shortcode_atts( gamipress_logs_shortcode_defaults(), $atts, $shortcode );
 
     // Turn old orderby values into new ones
     switch( $atts['orderby'] ) {
@@ -163,9 +157,13 @@ function gamipress_logs_shortcode( $atts = array(), $content = '' ) {
     // Single type check
     $is_single_type = false;
     $types = explode( ',', $atts['type'] );
-
     if( $atts['type'] !== 'all' && count( $types ) === 1 ) {
         $is_single_type = true;
+        
+        // Check if achievement type is valid
+        if ( ! in_array( $atts['type'], array_keys( gamipress_get_log_types() ) ) ) {
+            return gamipress_shortcode_error( __( 'The type provided isn\'t a valid registered log type.', 'gamipress' ), $shortcode );
+        }
     }
 
     // Enqueue assets
@@ -190,6 +188,16 @@ function gamipress_logs_shortcode( $atts = array(), $content = '' ) {
             return '';
 
         $atts['user_id'] = get_current_user_id();
+
+    }
+
+    // Change the atribute to display only public logs if current user is different
+    $current_user_id = get_current_user_id();
+    $requested_user_id = absint( $atts['user_id'] );
+
+    if ( in_array( $atts['access'], array( 'any', 'private', 'both' ), true )
+        && ( $current_user_id === 0 || $requested_user_id === 0 || $current_user_id !== $requested_user_id ) ) {
+            $atts['access'] = 'public';
     }
 
     // GamiPress template args global
@@ -289,7 +297,10 @@ function gamipress_logs_shortcode_query( $args ) {
     }
 
     // Setup table
-    ct_setup_table( 'gamipress_logs' );
+    $ct_table = ct_setup_table( 'gamipress_logs' );
+
+    // Sanitize query args
+    $query_args = gamipress_sanitize_query_args( $query_args, gamipress_logs_query_vars_rules() );
 
     return new CT_Query( $query_args );
 
@@ -298,4 +309,88 @@ function gamipress_logs_shortcode_query( $args ) {
 // CMB2 detects 'default' => 'date' as invalid callback because php has the date() function
 function gamipress_logs_order_by_default_cb() {
     return 'date';
+}
+
+/**
+ * Logs shortcode defaults attributes values
+ *
+ * @since 7.1.6
+ *
+ * @return array
+ */
+function gamipress_logs_shortcode_defaults() {
+
+	return apply_filters( 'gamipress_logs_shortcode_defaults', array(
+		'type'          => 'all',
+        'current_user'  => 'no',
+        'user_id'       => '0',
+        'access'        => 'any',
+        'limit'         => '10',
+        'pagination'    => 'yes',
+        'orderby'       => 'date',
+        'order'         => 'ASC',
+        'include'       => '',
+        'exclude'       => '',
+	) );
+
+}
+
+/**
+ * Logs query vars rules
+ *
+ * @since 7.8.8
+ *
+ * @return array
+ */
+function gamipress_logs_query_vars_rules() {
+
+    // Setup table
+    $ct_table = ct_setup_table( 'gamipress_logs' );
+
+    $rules = apply_filters( 'gamipress_logs_query_vars_rules', array(
+        // Query fields
+        'orderby' => array(
+            'type' => 'string',
+            'sanitize' => 'text',
+            'allowed_values' => array_keys( $ct_table->db->schema->fields ),
+        ),
+        'order' => array(
+            'type' => 'string',
+            'sanitize' => 'uppercase',
+            'allowed_values' => array( 'ASC', 'DESC' ),
+        ),
+        'items_per_page' => array(
+            'type' => 'integer',
+        ),
+        'paged' => array(
+            'type' => 'integer',
+        ),
+        // Log fields
+        'type' => array(
+            'type' => 'array',
+            'sanitize' => 'text',
+            'allowed_values' => array_keys( gamipress_get_log_types() ),
+        ),
+        'access' => array(
+            'type' => 'string',
+            'sanitize' => 'lowercase',
+            'allowed_values' => array( 'public', 'private' ),
+        ),
+        'user_id' => array(
+            'type' => 'integer',
+        ),
+        'log__in' => array(
+            'type' => 'array',
+            'sanitize' => 'integer',
+        ),
+        'log__not_in' => array(
+            'type' => 'array',
+            'sanitize' => 'integer',
+        ),
+    ) );
+
+    ct_reset_setup_table();
+
+    return $rules;
+
 }

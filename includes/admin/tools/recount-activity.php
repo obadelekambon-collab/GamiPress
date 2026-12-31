@@ -51,14 +51,16 @@ function gamipress_recount_activity_tool_meta_boxes( $meta_boxes ) {
             ),
             'activity_to_recount' => array(
                 'name' => __( 'Activity to recount', 'gamipress' ),
-                'desc' => __( 'Choose the activity to recount.', 'gamipress' ),
+                'tooltip'   => __( 'Choose the activity to recount.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'options' => $recountable_activity_triggers,
             ),
             'entries_per_loop' => array(
                 'name' => __( 'Entries per loop', 'gamipress' ),
-                'desc' => __( 'To prevent block your site, this tool performs the recount in small groups of entries. Set the number of entries to recount in each loop (by default, 100).', 'gamipress' )
-                    . '<br>' . __( '<strong>Note:</strong> If the recount process fails, try to reduce this setting to a lower number to 50, 20 or 10 entries per loop.', 'gamipress' ),
+                'tooltip'   => __( 'To prevent block your site, this tool performs the recount in small groups of entries. Set the number of entries to recount in each loop (by default, 100).', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'desc' => __( '<strong>Note:</strong> If the recount process fails, try to reduce this setting to a lower number to 50, 20 or 10 entries per loop.', 'gamipress' ),
                 'type' => 'text',
                 'attributes' => array(
                     'type'  => 'number',
@@ -199,6 +201,7 @@ function gamipress_activity_recount_comments( $response, $loop, $limit, $offset 
         $comment_id = (int) $comment->comment_ID;
         $user_id = (int) $comment->user_id;
         $post_id = (int) $comment->comment_post_ID;
+        $post_type = get_post_type( $post_id );
 
         // Skip wrong comments
         if( $comment_id === 0 ) continue;
@@ -209,6 +212,7 @@ function gamipress_activity_recount_comments( $response, $loop, $limit, $offset 
         // Trigger comment actions to user
         do_action( 'gamipress_new_comment', $comment_id, $user_id, $post_id, $comment );
         do_action( 'gamipress_specific_new_comment', $comment_id, $user_id, $post_id, $comment );
+        do_action( 'gamipress_new_comment_post_type', $comment_id, $user_id, $post_id, $post_type, $comment );
 
         $response['log'] .= sprintf( __( '[Comment on a post] Comment: %s User: %s Post: %s', 'gamipress' ),
             $comment_id,
@@ -223,6 +227,7 @@ function gamipress_activity_recount_comments( $response, $loop, $limit, $offset 
             // Trigger comment actions to author
             do_action( 'gamipress_user_post_comment', $comment_id, $post_author, $post_id, $comment );
             do_action( 'gamipress_user_specific_post_comment', $comment_id, $post_author, $post_id, $comment );
+            do_action( 'gamipress_user_post_comment_post_type', $comment_id, $post_author, $post_id, $post_type, $comment );
 
             $response['log'] .= sprintf( __( '[Get a comment on a post] Comment: %s User: %s Post: %s', 'gamipress' ),
                 $comment_id,
@@ -291,6 +296,15 @@ function gamipress_activity_recount_published_content( $response, $loop, $limit,
             'event'     => "gamipress_publish_{$post->post_type}",
             'post_id'   => $post->ID,
             'user_id'   => $post->post_author,
+            'post'      => $post,
+        ) );
+
+         // Trigger post type publishing actions
+        gamipress_trigger_event( array(
+            'event'     => 'gamipress_publish_post_type',
+            'post_id'   => $post->ID,
+            'user_id'   => $post->post_author,
+            'post_type' => $post->post_type,
             'post'      => $post,
         ) );
 

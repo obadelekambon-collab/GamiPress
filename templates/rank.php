@@ -20,7 +20,7 @@ if( gamipress_is_lowest_priority_rank( get_the_ID() ) ) {
 }
 
 // Check if this rank is the current one of the user
-$current = gamipress_get_user_rank_id( $user_id ) === get_the_ID();
+$current = gamipress_get_user_rank_id( $user_id, get_post_type( get_the_ID() ) ) === get_the_ID();
 
 // Setup thumbnail size
 $thumbnail_size = absint( $a['thumbnail_size'] );
@@ -30,6 +30,9 @@ if( $thumbnail_size === 0 ) {
 } else {
     $thumbnail_size = array( $thumbnail_size, $thumbnail_size );
 }
+
+// Sanitize title size
+$a['title_size'] = gamipress_sanitize_title_size_option( $a['title_size'] );
 
 // Setup rank classes
 $classes = array(
@@ -72,7 +75,7 @@ $classes = apply_filters( 'gamipress_rank_classes', $classes, get_the_ID(), $a )
 
             <?php // Link to the rank page
             if( $a['link'] === 'yes' ) : ?>
-                <a href="<?php the_permalink(); ?>" title="<?php the_title(); ?>"><?php echo gamipress_get_rank_post_thumbnail( get_the_ID(), $thumbnail_size ); ?></a>
+                <a href="<?php the_permalink(); ?>" title="<?php echo esc_attr( get_the_title() ); ?>"><?php echo gamipress_get_rank_post_thumbnail( get_the_ID(), $thumbnail_size ); ?></a>
             <?php else : ?>
                 <?php echo gamipress_get_rank_post_thumbnail( get_the_ID(), $thumbnail_size ); ?>
             <?php endif; ?>
@@ -104,9 +107,9 @@ $classes = apply_filters( 'gamipress_rank_classes', $classes, get_the_ID(), $a )
 
                 <?php // Link to the rank page
                 if( $a['link'] === 'yes' ) : ?>
-                    <a href="<?php the_permalink(); ?>" title="<?php the_title(); ?>"><?php the_title(); ?></a>
+                    <a href="<?php the_permalink(); ?>" title="<?php echo esc_attr( get_the_title() ); ?>"><?php echo esc_html( get_the_title() ); ?></a>
                 <?php else : ?>
-                    <?php the_title(); ?>
+                    <?php echo esc_html( get_the_title() ); ?>
                 <?php endif; ?>
 
             </<?php echo $a['title_size']; ?>>
@@ -152,7 +155,7 @@ $classes = apply_filters( 'gamipress_rank_classes', $classes, get_the_ID(), $a )
                 <?php if ( $a['toggle'] === 'yes' ) : ?>
 
                     <div id="show-more-<?php the_ID(); ?>" class="gamipress-open-close-switch">
-                        <a class="show-hide-open" data-rank-id="<?php the_ID(); ?>" data-action="open" data-open-text="<?php _e( 'Show Details', 'gamipress' ); ?>" data-close-text="<?php _e( 'Hide Details', 'gamipress' ); ?>" href="#"><?php _e( 'Show Details', 'gamipress' ); ?></a>
+                        <a class="show-hide-open" data-rank-id="<?php the_ID(); ?>" data-action="open" data-open-text="<?php esc_attr_e( 'Show Details', 'gamipress' ); ?>" data-close-text="<?php esc_attr_e( 'Hide Details', 'gamipress' ); ?>" href="#"><?php esc_html_e( 'Show Details', 'gamipress' ); ?></a>
                     </div>
 
                     <div id="gamipress-toggle-more-window-<?php the_ID(); ?>" class="gamipress-extras-window">

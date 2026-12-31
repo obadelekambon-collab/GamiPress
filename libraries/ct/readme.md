@@ -60,6 +60,21 @@ Other features
 
 ## Changelog ##
 
+**1.0.7**
+
+* **Bug Fixes**
+* Fixed PHP notices caused by add_submenu_page() function when passing null as first parameter.
+
+**1.0.6**
+
+**Improvements**
+* Added more nonce checks to prevent CSRF attacks.
+
+**1.0.5**
+
+**Improvements**
+* Added more nonce checks to prevent CSRF attacks.
+
 **1.0.4**
 
 **Improvements**

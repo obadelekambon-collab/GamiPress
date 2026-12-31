@@ -21,8 +21,8 @@ function gamipress_add_requirements_ui_meta_box() {
     // Points Awards
     add_meta_box( 'gamipress-requirements-ui-points-award', __( 'Automatic Points Awards', 'gamipress' ), 'gamipress_requirements_ui_meta_box', 'points-type', 'advanced', 'default', array( 'requirement_type' => 'points-award' ) );
 
-    // Points Deducts
-    add_meta_box( 'gamipress-requirements-ui-points-deduct', __( 'Automatic Points Deducts', 'gamipress' ), 'gamipress_requirements_ui_meta_box', 'points-type', 'advanced', 'default', array( 'requirement_type' => 'points-deduct' ) );
+    // Points Deductions
+    add_meta_box( 'gamipress-requirements-ui-points-deduct', __( 'Automatic Points Deductions', 'gamipress' ), 'gamipress_requirements_ui_meta_box', 'points-type', 'advanced', 'default', array( 'requirement_type' => 'points-deduct' ) );
 
     // Steps
     foreach ( gamipress_get_achievement_types_slugs() as $achievement_type ) {
@@ -164,11 +164,6 @@ function gamipress_requirements_ui_meta_box( $post = null, $metabox = array() ) 
  */
 function gamipress_get_assigned_requirements( $post_id = null, $requirement_type = '', $post_status = 'publish' ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_assigned_requirements_old( $post_id, $requirement_type, $post_status );
-    }
-
     global $post;
 
     if( $post_id === null ) {
@@ -234,7 +229,7 @@ function gamipress_requirement_ui_html( $requirement_id = 0, $post_id = 0 ) {
         <div class="requirement-header">
 
             <div class="requirement-header-title">
-                <strong><?php echo get_the_title( $requirement_id ); ?></strong>
+                <strong><?php echo wp_kses_post( get_the_title( $requirement_id ) ); ?></strong>
             </div>
 
             <div class="requirement-actions">
@@ -277,7 +272,7 @@ function gamipress_requirement_ui_html( $requirement_id = 0, $post_id = 0 ) {
 
                 foreach( $requirement_actions as $requirement_action => $requirement_action_args ) : ?>
 
-                    <div class="requirement-action requirement-action-<?php echo $requirement_action; ?>" title="<?php echo $requirement_action_args['label']; ?>">
+                    <div class="requirement-action requirement-action-<?php echo $requirement_action; ?>" title="<?php echo esc_attr( $requirement_action_args['label'] ); ?>">
                         <span class="dashicons <?php echo $requirement_action_args['icon']; ?>"></span>
                     </div>
 
@@ -314,6 +309,7 @@ function gamipress_requirement_ui_html( $requirement_id = 0, $post_id = 0 ) {
         <select id="select-trigger-type-<?php echo $requirement_id; ?>" class="select-trigger-type" data-requirement-id="<?php echo $requirement_id; ?>">
             <?php
             $activity_triggers = gamipress_get_activity_triggers();
+            ksort( $activity_triggers );
 
             // Grouped activity triggers
             foreach ( $activity_triggers as $group => $group_triggers ) : ?>
@@ -337,14 +333,7 @@ function gamipress_requirement_ui_html( $requirement_id = 0, $post_id = 0 ) {
         do_action( 'gamipress_requirement_ui_html_after_trigger_type', $requirement_id, $post_id ); ?>
 
         <?php
-        $points_conditions = array(
-            'equal'             => __( 'equal to', 'gamipress'),
-            'not_equal'         => __( 'not equal to', 'gamipress'),
-            'less_than'         => __( 'less than', 'gamipress' ),
-            'greater_than'      => __( 'greater than', 'gamipress' ),
-            'less_or_equal'     => __( 'less or equal to', 'gamipress' ),
-            'greater_or_equal'  => __( 'greater or equal to', 'gamipress' ),
-        ); ?>
+        $points_conditions = gamipress_number_condition_options(); ?>
 
         <select class="select-points-condition select-points-condition-<?php echo $requirement_id; ?>">
             <?php foreach ( $points_conditions as $value => $label ) :
@@ -376,8 +365,22 @@ function gamipress_requirement_ui_html( $requirement_id = 0, $post_id = 0 ) {
          */
         do_action( 'gamipress_requirement_ui_html_after_points_required', $requirement_id, $post_id ); ?>
 
+        <input type="text" name="requirement-meta-key-required" id="requirement-<?php echo $requirement_id; ?>-meta-key-required" class="meta-key-required" value="<?php echo esc_attr( $requirements['meta_key_required'] ); ?>" placeholder="<?php echo esc_attr( __( 'Meta key', 'gamipress' ) ); ?>" />
+        <input type="text" name="requirement-meta-value-required" id="requirement-<?php echo $requirement_id; ?>-meta-value-required" class="meta-value-required" value="<?php echo esc_attr( $requirements['meta_value_required'] ); ?>" placeholder="<?php echo esc_attr( __( 'Meta value', 'gamipress' ) ); ?>" />
+
+        <?php
+        /**
+         * Available action to add custom HTML after meta required
+         *
+         * @since 1.0.0
+         *
+         * @param int   $requirement_id     The requirement ID
+         * @param int   $post_id            The post ID where requirements are displayed
+         */
+        do_action( 'gamipress_requirement_ui_html_after_meta_required', $requirement_id, $post_id ); ?>
+
         <select class="select-points-type-required select-points-type-required-<?php echo $requirement_id; ?>">
-            <option value=""><?php _e( 'Default points', 'gamipress'); ?></option>
+            <option value=""><?php _e( 'Choose a points type', 'gamipress'); ?></option>
             <?php foreach ( gamipress_get_points_types() as $slug => $data ) :
 
                 echo '<option value="' . $slug . '" ' . selected( $requirements['points_type_required'], $slug, false ) . '>' . $data['plural_name'] . '</option>';
@@ -876,6 +879,15 @@ function gamipress_delete_requirement_ajax_handler() {
 
     gamipress_delete_trigger_cache( $trigger );
 
+    /**
+     * Action to delete custom requirement
+     *
+     * @since 1.0.0
+     *
+     * @param int   $requirement_id
+     */
+    do_action( 'gamipress_delete_requirement', $requirement_id );
+
     // Delete the requirement post
     wp_delete_post( $requirement_id );
     die;
@@ -975,8 +987,6 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
 
     }
 
-    global $wpdb;
-
     // Grab all of the relevant values of that requirement
     $requirement_id         = isset( $requirement['ID'] ) ? absint( $requirement['ID'] ) : absint( $requirement['requirement_id'] );
     $requirement_type       = gamipress_get_post_type( $requirement_id );
@@ -988,6 +998,8 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
     $rank_required          = ( ! empty( $requirement['rank_required'] ) ) ? absint( $requirement['rank_required'] ) : 0;
     $post_type_required     = ( ! empty( $requirement['post_type_required'] ) ) ? sanitize_text_field( $requirement['post_type_required'] ) : '';
     $user_role_required     = ( ! empty( $requirement['user_role_required'] ) ) ? sanitize_text_field( $requirement['user_role_required'] ) : '';
+    $meta_key_required      = ( ! empty( $requirement['meta_key_required'] ) ) ? sanitize_text_field( $requirement['meta_key_required'] ) : '';
+    $meta_value_required    = ( ! empty( $requirement['meta_value_required'] ) ) ? sanitize_text_field( $requirement['meta_value_required'] ) : '';
     $limit                  = ( ! empty( $requirement['limit'] ) ) ? absint( $requirement['limit'] ) : 1;
     $limit_type             = ( ! empty( $requirement['limit_type'] ) ) ? sanitize_text_field( $requirement['limit_type'] ) : 'unlimited';
     $optional               = ( isset( $requirement['optional'] ) ) ? (bool) $requirement['optional'] : false;
@@ -1002,7 +1014,6 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
 
         // Update achievement post to check it on rules engine
         update_post_meta( $requirement_id, '_gamipress_achievement_post', $achievement_post_id );
-
     }
 
     // Specific activity trigger type
@@ -1014,7 +1025,6 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
         // Update achievement post to check it on rules engine
         update_post_meta( $requirement_id, '_gamipress_achievement_post', $achievement_post_id );
         update_post_meta( $requirement_id, '_gamipress_achievement_post_site_id', $achievement_post_site_id );
-
     }
 
     // Update our relevant meta
@@ -1025,6 +1035,8 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
     update_post_meta( $requirement_id, '_gamipress_rank_required', $rank_required );
     update_post_meta( $requirement_id, '_gamipress_post_type_required', $post_type_required );
     update_post_meta( $requirement_id, '_gamipress_user_role_required', $user_role_required );
+    update_post_meta( $requirement_id, '_gamipress_meta_key_required', $meta_key_required );
+    update_post_meta( $requirement_id, '_gamipress_meta_value_required', $meta_value_required );
     update_post_meta( $requirement_id, '_gamipress_count', $count );
     update_post_meta( $requirement_id, '_gamipress_limit', $limit );
     update_post_meta( $requirement_id, '_gamipress_limit_type', $limit_type );
@@ -1044,23 +1056,54 @@ function gamipress_update_requirement( $requirement, $order = 0 ) {
         update_post_meta( $requirement_id, '_gamipress_maximum_earnings', $maximum_earnings );
     }
 
-    // Action to store custom requirement data when saved
+    // If a new meta key is in use, delete cache and rebuild it
+    if( $meta_key_required !== '' ) {
+        gamipress_delete_cache( 'gamipress_meta_keys_in_use' );
+        gamipress_get_meta_keys_in_use();
+    }
+
+    /**
+     * Action to store custom requirement data when saved
+     *
+     * @since 1.0.0
+     *
+     * @param int   $requirement_id
+     * @param array $requirement
+     */
     do_action( 'gamipress_update_requirement', $requirement_id, $requirement );
 
     if( defined( 'DOING_AJAX' ) ) {
-        // Action to store custom requirement data when saved through ajax
+        /**
+         * Action to store custom requirement data when saved through ajax
+         *
+         * @since 1.0.0
+         *
+         * @param int   $requirement_id
+         * @param array $requirement
+         */
         do_action( 'gamipress_ajax_update_requirement', $requirement_id, $requirement );
     }
 
     // Setup a new title if no set
-    $post_title = ! empty( $requirement['title'] ) ? $requirement['title'] : gamipress_build_requirement_title( $requirement_id, $requirement );
+    $post_title = ! empty( $requirement['title'] ) ? sanitize_text_field( $requirement['title'] ) : gamipress_build_requirement_title( $requirement_id, $requirement );
+
+    /**
+     * Post title filter
+     *
+     * @since 1.0.0
+     *
+     * @param int    $post_title        The post title
+     * @param int    $requirement_id    The requirement ID
+     * @param array  $requirement       The requirement
+     */
+    $post_title = apply_filters( 'gamipress_requirement_post_title', $post_title, $requirement_id, $requirement );
 
     // Update our original post with the new title
     wp_update_post( array(
         'ID' => $requirement_id,
         'post_title' => $post_title,
-        'post_status' => isset( $requirement['status'] ) ? $requirement['status'] : gamipress_get_post_status( $requirement_id ),
-        'menu_order' => $order
+        'post_status' => isset( $requirement['status'] ) ? sanitize_text_field( $requirement['status'] ) : gamipress_get_post_status( $requirement_id ),
+        'menu_order' => absint( $order )
     ) );
 
     return gamipress_get_requirement_object( $requirement_id );
@@ -1131,27 +1174,22 @@ function gamipress_build_requirement_title( $requirement_id, $requirement = arra
     $limit_type             = ( ! empty( $requirement['limit_type'] ) ) ? $requirement['limit_type'] : 'unlimited';
     $trigger_type           = $requirement['trigger_type'];
     $achievement_type       = $requirement['achievement_type'];
+    $meta_key_required      = ( isset( $requirement['meta_key_required'] ) ) ? $requirement['meta_key_required'] : '';
+    $meta_value_required    = ( isset( $requirement['meta_value_required'] ) ) ? $requirement['meta_value_required'] : '';
 
     // Flip between our requirement types and make an appropriate connection
     switch ( $trigger_type ) {
         // Points triggers
         case 'earn-points':
-            $title = sprintf( __( 'Earn %s', 'gamipress' ), gamipress_format_points( $points_required, $points_type_required ) );
+            $title = sprintf( __( 'Earn %s', 'gamipress' ), gamipress_format_points( $points_required, $points_type_required, false ) );
             break;
         case 'points-balance':
-            $points_conditions = array(
-                'equal'             => __( 'equal to', 'gamipress'),
-                'not_equal'         => __( 'not equal to', 'gamipress'),
-                'less_than'         => __( 'less than', 'gamipress' ),
-                'greater_than'      => __( 'greater than', 'gamipress' ),
-                'less_or_equal'     => __( 'less or equal to', 'gamipress' ),
-                'greater_or_equal'  => __( 'greater or equal to', 'gamipress' ),
-            );
+            $points_conditions = gamipress_number_condition_options();
 
-            $title = sprintf( __( 'Reach a balance %s %s', 'gamipress' ), $points_conditions[$points_condition], gamipress_format_points( $points_required, $points_type_required ) );
+            $title = sprintf( __( 'Reach a balance %s %s', 'gamipress' ), $points_conditions[$points_condition], gamipress_format_points( $points_required, $points_type_required, false ) );
             break;
         case 'gamipress_expend_points':
-            $title = sprintf( __( 'Expend %s', 'gamipress' ), gamipress_format_points( $points_required, $points_type_required ) );
+            $title = sprintf( __( 'Expend %s', 'gamipress' ), gamipress_format_points( $points_required, $points_type_required, false ) );
             break;
         // Rank triggers
         case 'earn-rank':
@@ -1212,6 +1250,19 @@ function gamipress_build_requirement_title( $requirement_id, $requirement = arra
         case 'gamipress_remove_specific_role':
             $title = sprintf( __( 'Get removed from %s role', 'gamipress' ), translate_user_role( $roles[$user_role_required]['name'] ) );
             break;
+        // Metas
+        case 'gamipress_update_post_meta_any_value':
+            $title = sprintf( __( 'Update post meta %s', 'gamipress' ), $meta_key_required );
+            break;
+        case 'gamipress_update_user_meta_any_value':
+            $title = sprintf( __( 'Update user meta %s', 'gamipress' ), $meta_key_required );
+            break;
+        case 'gamipress_update_post_meta_specific_value':
+            $title = sprintf( __( 'Update post meta %s with %s', 'gamipress' ), $meta_key_required, $meta_value_required );
+            break;
+        case 'gamipress_update_user_meta_specific_value':
+            $title = sprintf( __( 'Update user meta %s with %s', 'gamipress' ), $meta_key_required, $meta_value_required );
+            break;
         // Default
         default:
             $title = gamipress_get_activity_trigger_label( $trigger_type );
@@ -1249,9 +1300,9 @@ function gamipress_build_requirement_title( $requirement_id, $requirement = arra
             $points_title = '';
 
             if( $requirement_type === 'points-award' ) {
-                $points_title = sprintf( __( '%s for', 'gamipress' ), gamipress_format_points( $points, $points_type ) ); // 1 Points for
+                $points_title = sprintf( __( '%s for', 'gamipress' ), gamipress_format_points( $points, $points_type, false ) ); // 1 Points for
             } else if( $requirement_type === 'points-deduct' ) {
-                $points_title = sprintf( __( '-%s for', 'gamipress' ), gamipress_format_points( $points, $points_type ) ); // -1 Points for
+                $points_title = sprintf( __( '-%s for', 'gamipress' ), gamipress_format_points( $points, $points_type, false ) ); // -1 Points for
             }
 
             // Prepend the points title to the title
@@ -1319,10 +1370,6 @@ function gamipress_build_requirement_title( $requirement_id, $requirement = arra
  */
 function gamipress_get_requirement_menu_order( $requirement_id = 0 ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) )
-        return gamipress_get_requirement_menu_order_old( $requirement_id );
-
     return gamipress_get_post_field( 'menu_order', $requirement_id );
 
 }
@@ -1339,10 +1386,6 @@ function gamipress_get_requirement_menu_order( $requirement_id = 0 ) {
  * @return int                      0 if the order matches, -1 if it's lower, 1 if it's higher
  */
 function gamipress_compare_requirements_order( $requirement_x, $requirement_y ) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) && property_exists( $requirement_x, 'order' ) )
-        return gamipress_compare_requirements_order_old( $requirement_x, $requirement_y );
 
     if ( $requirement_x->menu_order == $requirement_y->menu_order )
         return 0;

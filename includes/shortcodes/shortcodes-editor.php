@@ -46,31 +46,19 @@ class GamiPress_Shortcodes_Editor {
 	 */
 	public function admin_scripts( $hook ) {
 
-		if(
-            in_array( $hook, array( 'post.php', 'page.php', 'post-new.php', 'post-edit.php' ) ) // Add/edit post screen
-			|| $hook === 'gamipress_page_gamipress_settings'		                            // GamiPress settings screen
-			|| gamipress_starts_with( $hook, 'admin_page_edit_gamipress_' )		                // GamiPress custom tables add/edit screen
-            || in_array( $hook, array( 'profile.php', 'user-edit.php' ) )                       // User edit screen (added to avoid issues with plugins that creates an editor on user profile)
-		) {
+        $min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
 
-			$min = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+        // Enqueue shortcodes editor
+        wp_enqueue_script( 'gamipress-shortcodes-editor', GAMIPRESS_URL . 'assets/js/gamipress-shortcodes-editor' . $min . '.js', array( 'jquery', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
 
-			// Enqueue admin functions
-            gamipress_enqueue_admin_functions_script();
-
-            // Enqueue shortcodes editor
-			wp_enqueue_script( 'gamipress-shortcodes-editor', GAMIPRESS_URL . 'assets/js/gamipress-shortcodes-editor' . $min . '.js', array( 'jquery', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
-
-            wp_localize_script( 'gamipress-shortcodes-editor', 'gamipress_shortcodes_editor', array(
-                'nonce'                     => gamipress_get_admin_nonce(),
-                'id_placeholder'            => __( 'Select a Post', 'gamipress' ),
-                'id_multiple_placeholder'   => __( 'Select Post(s)', 'gamipress' ),
-                'user_placeholder'          => __( 'Select an User', 'gamipress' ),
-                'post_type_placeholder'     => __( 'Default: All', 'gamipress' ),
-                'rank_placeholder'          => __( 'Select a Rank', 'gamipress' ),
-            ) );
-
-		}
+        wp_localize_script( 'gamipress-shortcodes-editor', 'gamipress_shortcodes_editor', array(
+            'nonce'                     => gamipress_get_admin_nonce(),
+            'id_placeholder'            => __( 'Select a Post', 'gamipress' ),
+            'id_multiple_placeholder'   => __( 'Select Post(s)', 'gamipress' ),
+            'user_placeholder'          => __( 'Select an User', 'gamipress' ),
+            'post_type_placeholder'     => __( 'Default: All', 'gamipress' ),
+            'rank_placeholder'          => __( 'Select a Rank', 'gamipress' ),
+        ) );
 
     }
 
@@ -110,7 +98,6 @@ class GamiPress_Shortcodes_Editor {
 		<div id="select_gamipress_shortcode" style="display:none;">
 			<div class="wrap">
 				<h3><?php _e( 'GamiPress shortcode', 'gamipress' ); ?></h3>
-				<p><?php printf( __( 'See the %s page for more information', 'gamipress' ), '<a target="_blank" href="' . admin_url( 'admin.php?page=gamipress_help_support' ) . '">' . __( 'Help/Support', 'gamipress' ) . '</a>' ); ?></p>
 				<div class="alignleft">
 					<select id="select_shortcode"><?php echo $this->get_shortcode_selector(); ?></select>
 				</div>

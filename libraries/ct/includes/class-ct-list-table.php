@@ -50,15 +50,24 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
 
             $input_id = $input_id . '-search-input';
 
-            if ( ! empty( $_REQUEST['orderby'] ) )
-                echo '<input type="hidden" name="orderby" value="' . esc_attr( $_REQUEST['orderby'] ) . '" />';
-            if ( ! empty( $_REQUEST['order'] ) )
-                echo '<input type="hidden" name="order" value="' . esc_attr( $_REQUEST['order'] ) . '" />';
+            if ( ! empty( $_REQUEST['orderby'] ) ) {
+                if ( is_array( $_REQUEST['orderby'] ) ) {
+                    foreach ( $_REQUEST['orderby'] as $key => $value ) {
+                        echo '<input type="hidden" name="orderby[' . esc_attr( sanitize_text_field( wp_unslash( $key ) ) ) . ']" value="' . esc_attr( sanitize_text_field( wp_unslash( $value ) ) ) . '" />';
+                    }
+                } else {
+                    echo '<input type="hidden" name="orderby" value="' . esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['orderby'] ) ) ) . '" />';
+                }
+            }
+
+            if ( ! empty( $_REQUEST['order'] ) ) {
+                echo '<input type="hidden" name="order" value="' . esc_attr( sanitize_text_field( wp_unslash( $_REQUEST['order'] ) ) ) . '" />';
+            }
             ?>
             <p class="search-box">
-                <label class="screen-reader-text" for="<?php echo $input_id ?>"><?php echo $text; ?>:</label>
-                <input type="search" id="<?php echo $input_id ?>" name="s" value="<?php _admin_search_query(); ?>" />
-                <?php submit_button( $text, 'button', false, false, array( 'ID' => 'search-submit' ) ); ?>
+                <label class="screen-reader-text" for="<?php echo esc_attr( $input_id ); ?>"><?php echo wp_kses_post( $text ); ?>:</label>
+                <input type="search" id="<?php echo esc_attr( $input_id ); ?>" name="s" value="<?php _admin_search_query(); ?>" />
+                <?php submit_button( $text, 'button', false, false, array( 'id' => 'search-submit' ) ); ?>
             </p>
             <?php
         }
@@ -113,11 +122,16 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
                 }
 
                 $list_link = ct_get_list_link( $ct_table->name );
-                $current = isset( $_GET[$field_id] ) ? $_GET[$field_id] : '';
+                $list_link = add_query_arg( '_ctviewnonce', wp_create_nonce( 'ct_views_filter' ), $list_link );
+                $current = '';
+
+                if( isset( $_GET['_ctviewnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_ctviewnonce'] ) ), 'ct_views_filter' ) ) {
+                    $current = isset( $_GET[$field_id] ) ? sanitize_text_field( wp_unslash( $_GET[$field_id] ) ) : '';
+                }
 
                 // Setup the 'All' view
                 $all_count =  absint( $wpdb->get_var( "SELECT COUNT( * ) FROM {$ct_table->db->table_name}" ) );
-                $views['all'] = '<a href="' . $list_link . '" class="' . ( empty( $current ) ? 'current' : '' ) . '">' . __( 'All', 'ct' ) . ' <span class="count">(' . $all_count . ')</span></a>';
+                $views['all'] = '<a href="' . esc_attr( $list_link ) . '" class="' . ( empty( $current ) ? 'current' : '' ) . '">' . esc_html( ct_get_table_label( $ct_table->name, 'all' ) ) . ' <span class="count">(' . $all_count . ')</span></a>';
 
                 foreach( $counts as $value => $count ) {
 
@@ -129,7 +143,7 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
                     $label = $field_labels[$value];
                     $url = $list_link . '&' . $field_id . '=' . $value;
 
-                    $views[$value] = '<a href="' . $url . '" class="' . ( $current === $value ? 'current' : '' ) . '">' . $label . ' <span class="count">(' . $count . ')</span>' . '</a>';
+                    $views[$value] = '<a href="' . esc_attr( $url ) . '" class="' . ( $current === $value ? 'current' : '' ) . '">' . $label . ' <span class="count">(' . $count . ')</span>' . '</a>';
                 }
 
             }
@@ -159,12 +173,36 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
             $actions = array();
 
             if ( current_user_can( $ct_table->cap->delete_items ) ) {
-                $actions['delete'] = __( 'Delete Permanently' );
+                $actions['delete'] = ct_get_table_label( $ct_table->name, 'delete_permanently' );
             }
 
             $actions = apply_filters( "{$ct_table->name}_bulk_actions", $actions );
 
             return $actions;
+        }
+
+        /**
+         * Displays extra controls between bulk actions and pagination.
+         *
+         * @since 1.0.0
+         *
+         * @param string $which
+         */
+        protected function extra_tablenav( $which ) {
+
+            global $ct_table;
+
+            /**
+             * Extra table nav
+             *
+             * @since 1.0.0
+             *
+             * @param string $which The location of the extra table nav markup: 'top' or 'bottom'.
+             */
+            do_action( "ct_manage_{$ct_table->name}_extra_tablenav", $which );
+            // Backward compatibility
+            do_action( "manage_{$ct_table->name}_extra_tablenav", $which );
+
         }
 
         /**
@@ -202,7 +240,9 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
              * @param array  $posts_columns An array of column names.
              * @param CT_Table $ct_table    The table object.
              */
-            return apply_filters( "manage_{$ct_table->name}_columns", $columns, $ct_table );
+            // Backward Compatibility
+            $columns = apply_filters( "manage_{$ct_table->name}_columns", $columns, $ct_table );
+            return apply_filters( "ct_manage_{$ct_table->name}_columns", $columns, $ct_table );
         }
 
         /**
@@ -231,7 +271,9 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
              * @param array     $sortable_columns   An array of column names.
              * @param CT_Table  $ct_table           The table object.
              */
-            return apply_filters( "manage_{$ct_table->name}_sortable_columns", $sortable_columns, $ct_table );
+            // Backward Compatibility
+            $sortable_columns = apply_filters( "manage_{$ct_table->name}_sortable_columns", $sortable_columns, $ct_table );
+            return apply_filters( "ct_manage_{$ct_table->name}_sortable_columns", $sortable_columns, $ct_table );
         }
 
         /**
@@ -264,6 +306,8 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
              * @param stdClass  $object      The current object.
              * @param CT_Table  $ct_table    The CT table object.
              */
+            do_action( "ct_manage_{$ct_table->name}_custom_column", $column_name, $item->$primary_key, $item, $ct_table );
+            // Backward Compatibility
             do_action( "manage_{$ct_table->name}_custom_column", $column_name, $item->$primary_key, $item, $ct_table );
             $custom_output = ob_get_clean();
 
@@ -282,14 +326,14 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
             if( $column_name === $columns_keys[$first_column_index] && $can_edit_item ) {
 
                 // Turns first column into a text link with url to edit the item
-                $value = sprintf( '<a href="%s" aria-label="%s">%s</a>',
-                    ct_get_edit_link( $ct_table->name, $item->$primary_key ),
-                    esc_attr( sprintf( __( 'Edit &#8220;%s&#8221;' ), $value ) ),
+                $value = sprintf( '<strong><a href="%s" aria-label="%s">%s</a></strong>',
+                    esc_attr( ct_get_edit_link( $ct_table->name, $item->$primary_key ) ),
+                    esc_attr( sprintf( ct_get_table_label( $ct_table->name, 'list_edit_field' ), $value ) ),
                     $value
                 );
 
                 // Small screens toggle
-                $value .= '<button type="button" class="toggle-row"><span class="screen-reader-text">' . __( 'Show more details' ) . '</span></button>';
+                $value .= '<button type="button" class="toggle-row"><span class="screen-reader-text">' . esc_html( ct_get_table_label( $ct_table->name, 'list_show_more_details' ) ) . '</span></button>';
 
             }
 
@@ -321,9 +365,9 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
             if ( $ct_table->views->edit && current_user_can( $ct_table->cap->edit_item, $item->$primary_key ) ) {
                 $actions['edit'] = sprintf(
                     '<a href="%s" aria-label="%s">%s</a>',
-                    ct_get_edit_link( $ct_table->name, $item->$primary_key ),
-                    esc_attr( __( 'Edit' ) ),
-                    __( 'Edit' )
+                    esc_attr( ct_get_edit_link( $ct_table->name, $item->$primary_key ) ),
+                    esc_attr( ct_get_table_label( $ct_table->name, 'edit' ) ),
+                    esc_html( ct_get_table_label( $ct_table->name, 'edit' ) )
                 );
             }
 
@@ -332,10 +376,10 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
                     '<a href="%s" class="submitdelete" onclick="%s" aria-label="%s">%s</a>',
                     ct_get_delete_link( $ct_table->name, $item->$primary_key ),
                     "return confirm('" .
-                        esc_attr( __( "Are you sure you want to delete this item?\\n\\nClick \\'Cancel\\' to go back, \\'OK\\' to confirm the delete." ) ) .
+                        esc_attr( ct_get_table_label( $ct_table->name, 'delete_item_confirm' ) ) .
                     "');",
-                    esc_attr( __( 'Delete permanently' ) ),
-                    __( 'Delete Permanently' )
+                    esc_attr( ct_get_table_label( $ct_table->name, 'delete_permanently' ) ),
+                    esc_html( ct_get_table_label( $ct_table->name, 'delete_permanently' ) )
                 );
             }
 
@@ -369,18 +413,16 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
             $primary_key = $ct_table->db->primary_key;
 
             if ( current_user_can( $ct_table->cap->edit_items ) ): ?>
-                <label class="screen-reader-text" for="cb-select-<?php echo $item->$primary_key; ?>"><?php
-                    printf( __( 'Select Item #%d' ), $item->$primary_key );
+                <label class="screen-reader-text" for="cb-select-<?php echo esc_attr( $item->$primary_key ); ?>"><?php
+                    // translators: %d: item ID
+                    echo esc_html( sprintf( ct_get_table_label( $ct_table->name, 'select_item' ), $item->$primary_key ) );
                     ?></label>
-                <input id="cb-select-<?php echo $item->$primary_key; ?>" type="checkbox" name="item[]" value="<?php echo $item->$primary_key; ?>" />
+                <input id="cb-select-<?php echo esc_attr( $item->$primary_key ); ?>" type="checkbox" name="item[]" value="<?php echo esc_attr( $item->$primary_key ); ?>" />
                 <div class="locked-indicator">
                     <span class="locked-indicator-icon" aria-hidden="true"></span>
                     <span class="screen-reader-text"><?php
-                        printf(
                         /* translators: %d: item ID */
-                            __( '&#8220;Item #%d&#8221; is locked' ),
-                            $item->$primary_key
-                        );
+                        echo esc_html( sprintf( ct_get_table_label( $ct_table->name, 'item_locked' ), $item->$primary_key ) );
                         ?></span>
                 </div>
             <?php endif;
@@ -394,7 +436,7 @@ if ( ! class_exists( 'CT_List_Table' ) ) :
         function no_items() {
             global $ct_table;
 
-            echo $ct_table->labels->not_found;
+            echo wp_kses_post( $ct_table->labels->not_found );
         }
 
         public function prepare_items() {

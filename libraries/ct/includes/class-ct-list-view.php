@@ -17,12 +17,15 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
         protected $columns = array();
 
+        public $add_form = false;
+
         public function __construct( $name, $args ) {
 
             parent::__construct( $name, $args );
 
             $this->per_page = isset( $args['per_page'] ) ? $args['per_page'] : 20;
             $this->columns  = isset( $args['columns'] ) ? $args['columns'] : array();
+            $this->add_form  = isset( $args['add_form'] ) ? $args['add_form'] : false;
 
         }
 
@@ -117,6 +120,11 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
             }
 
+            if( isset( $_POST['ct-add'] ) ) {
+                // Add new
+                $this->add_new();
+            }
+
             // Setup the query and the list table objects
             $ct_query = new CT_Query( $_GET );
             $ct_list_table = new CT_List_Table();
@@ -154,23 +162,22 @@ if ( ! class_exists( 'CT_List_View' ) ) :
             if ( ! $columns )
                 return;
 
-            $legend = ! empty( $columns['_title'] ) ? $columns['_title'] : __( 'Columns' );
+            $legend = ! empty( $columns['_title'] ) ? $columns['_title'] : esc_html( ct_get_table_label( $ct_table->name, 'list_columns' ) );
             ?>
             <fieldset class="metabox-prefs">
-                <legend><?php echo $legend; ?></legend>
+                <legend><?php echo wp_kses_post( $legend ); ?></legend>
                 <?php
                 $special = array( '_title', 'cb' );
 
                 foreach ( $columns as $column => $title ) {
                     // Can't hide these for they are special
-                    if ( in_array( $column, $special ) || empty( $title ) ) {
-                        continue;
-                    }
+                    if ( in_array( $column, $special ) || empty( $title ) ) continue;
 
                     $id = "$column-hide";
                     echo '<label>';
-                    echo '<input class="hide-column-tog" name="' . $id . '" type="checkbox" id="' . $id . '" value="' . $column . '"' . checked( ! in_array( $column, $hidden ), true, false ) . ' />';
-                    echo "$title</label>\n";
+                    echo '<input class="hide-column-tog" name="' . esc_attr( $id ) . '" type="checkbox" id="' . esc_attr( $id ) . '" value="' . esc_attr( $column ) . '"' . checked( ! in_array( $column, $hidden ), true, false ) . ' />';
+                    echo wp_kses_post( $title );
+                    echo "</label>\n";
                 }
                 ?>
             </fieldset>
@@ -191,7 +198,7 @@ if ( ! class_exists( 'CT_List_View' ) ) :
             }
 
             // Set up vars
-            $per_page_label = __( 'Number of items per page:' );
+            $per_page_label = ct_get_table_label( $ct_table->name, 'list_items_per_page' );
 
             $option = str_replace( '-', '_', "edit_{$ct_table->name}_per_page" );
 
@@ -207,9 +214,9 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
             ?>
             <fieldset class="screen-options">
-                <legend><?php _e( 'Pagination' ); ?></legend>
+                <legend><?php echo esc_html( ct_get_table_label( $ct_table->name, 'list_pagination' ) ); ?></legend>
                 <?php if ( $per_page_label ) : ?>
-                    <label for="<?php echo esc_attr( $option ); ?>"><?php echo $per_page_label; ?></label>
+                    <label for="<?php echo esc_attr( $option ); ?>"><?php echo esc_html( $per_page_label ); ?></label>
                     <input type="number" step="1" min="1" max="999" class="screen-per-page" name="wp_screen_options[value]"
                            id="<?php echo esc_attr( $option ); ?>" maxlength="3"
                            value="<?php echo esc_attr( $per_page ); ?>" />
@@ -273,11 +280,20 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
             // If not CT object, die
             if ( ! $ct_table )
-                wp_die( __( 'Invalid item type.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'action_not_allowed' ) ) );
 
             // If not CT object allow ui, die
             if ( ! $ct_table->show_ui ) {
-                wp_die( __( 'Sorry, you are not allowed to delete items of this type.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_items_not_allowed' ) ) );
+            }
+
+            // Nonce check
+            if ( ! isset( $_REQUEST['_wpnonce'] ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_items_not_allowed' ) ) );
+            }
+
+            if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ), 'bulk-' . sanitize_key( $ct_table->labels->plural_name ) ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_items_not_allowed' ) ) );
             }
 
             $object_ids = array();
@@ -293,11 +309,11 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
                 // If not current user can delete, die
                 if ( ! current_user_can( $ct_table->cap->delete_item, $object_id ) ) {
-                    wp_die( __( 'Sorry, you are not allowed to delete this item.' ) );
+                    wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_item_not_allowed' ) ) );
                 }
 
                 if ( ! ct_delete_object( $object_id, true ) )
-                    wp_die( __( 'Error in deleting.' ) );
+                    wp_die( esc_html( ct_get_table_label( $ct_table->name, 'action_not_allowed' ) ) );
 
                 $deleted++;
             }
@@ -313,32 +329,89 @@ if ( ! class_exists( 'CT_List_View' ) ) :
             global $ct_table;
 
             // If not CT object, die
-            if ( ! $ct_table )
-                wp_die( __( 'Invalid item type.' ) );
+            if ( ! $ct_table ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'action_not_allowed' ) ) );
+            }
 
             // If not CT object allow ui, die
             if ( ! $ct_table->show_ui ) {
-                wp_die( __( 'Sorry, you are not allowed to delete items of this type.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_items_not_allowed' ) ) );
             }
 
             $primary_key = $ct_table->db->primary_key;
 
             // Object ID is required
             if( ! isset( $_GET[$primary_key] ) ) {
-                wp_die( __( 'Sorry, you are not allowed to delete items of this type.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_items_not_allowed' ) ) );
             }
 
             $object_id = (int) $_GET[$primary_key];
 
-            // If not current user can delete, die
+            // Nonce check
+            if ( ! isset( $_REQUEST['_wpnonce'] ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_item_not_allowed' ) ) );
+            }
+
+            if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ), 'ct_delete_' . $object_id ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_item_not_allowed' ) ) );
+            }
+
+            // If user can not delete it, bail
             if ( ! current_user_can( $ct_table->cap->delete_item, $object_id ) ) {
-                wp_die( __( 'Sorry, you are not allowed to delete this item.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'delete_item_not_allowed' ) ) );
             }
 
             if ( ! ct_delete_object( $object_id ) )
-                wp_die( __( 'Error in deleting.' ) );
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'action_not_allowed' ) ) );
 
             $location = add_query_arg( array( 'deleted' => 1 ), $this->get_link() );
+
+            wp_redirect( $location );
+            exit;
+
+        }
+
+        public function add_new() {
+
+            global $ct_registered_tables, $ct_table;
+
+            // If not CT object, die
+            if ( ! $ct_table )
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'action_not_allowed' ) ) );
+
+            // If not CT object allow ui, die
+            if ( ! $ct_table->show_ui ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'add_item_not_allowed' ) ) );
+            }
+
+            // Nonce check
+            if ( ! isset( $_REQUEST['_wpnonce'] ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'add_item_not_allowed' ) ) );
+            }
+
+            if ( ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['_wpnonce'] ) ), 'ct_add_new' ) ) {
+                wp_die( esc_html( ct_get_table_label( $ct_table->name, 'add_item_not_allowed' ) ) );
+            }
+
+            $object_data =  map_deep( $_POST, 'wp_kses_post' );
+
+            unset( $object_data['ct-add'] );
+
+            // Insert a default object
+            $success = ct_insert_object( array() );
+
+            if( $success ) {
+                $object_data[$ct_table->db->primary_key] = $success;
+                $success = ct_update_object( $object_data );
+            }
+
+            $location = $this->get_link();
+
+            if( $success ) {
+                $location = add_query_arg( array( 'added' => 1 ), $location );
+            } else {
+                $location = add_query_arg( array( 'added' => 0 ), $location );
+            }
 
             wp_redirect( $location );
             exit;
@@ -357,6 +430,7 @@ if ( ! class_exists( 'CT_List_View' ) ) :
             $ct_list_table->prepare_items();
 
             $bulk_counts = array(
+                'added'     => isset( $_REQUEST['added'] )   ? absint( $_REQUEST['added'] )   : 0,
                 'updated'   => isset( $_REQUEST['updated'] )   ? absint( $_REQUEST['updated'] )   : 0,
                 'locked'    => isset( $_REQUEST['locked'] )    ? absint( $_REQUEST['locked'] )    : 0,
                 'deleted'   => isset( $_REQUEST['deleted'] )   ? absint( $_REQUEST['deleted'] )   : 0,
@@ -365,13 +439,13 @@ if ( ! class_exists( 'CT_List_View' ) ) :
             );
 
             $bulk_messages = array(
-                'updated'   => _n( '%s item updated.', '%s items updated.', $bulk_counts['updated'] ),
-                'locked'    => ( 1 == $bulk_counts['locked'] ) ? __( '1 item not updated, somebody is editing it.' ) :
-                    _n( '%s item not updated, somebody is editing it.', '%s items not updated, somebody is editing them.', $bulk_counts['locked'] ),
-                'deleted'   => _n( '%s item permanently deleted.', '%s items permanently deleted.', $bulk_counts['deleted'] ),
-                'trashed'   => _n( '%s item moved to the Trash.', '%s items moved to the Trash.', $bulk_counts['trashed'] ),
-                'untrashed' => _n( '%s item restored from the Trash.', '%s items restored from the Trash.', $bulk_counts['untrashed'] ),
-            );
+                'added'     => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['added'] ) ? 'bulk_added_singular' : 'bulk_added_plural' ), $bulk_counts['added'] ),
+                'updated'   => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['updated'] ) ? 'bulk_updated_singular' : 'bulk_updated_plural' ), $bulk_counts['updated'] ),
+                'locked'    => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['locked'] ) ? 'bulk_locked_singular' : 'bulk_locked_plural' ), $bulk_counts['locked'] ),
+                'deleted'   => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['deleted'] ) ? 'bulk_deleted_singular' : 'bulk_deleted_plural' ), $bulk_counts['deleted'] ),
+                'trashed'   => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['trashed'] ) ? 'bulk_trashed_singular' : 'bulk_trashed_plural' ), $bulk_counts['trashed'] ),
+                'untrashed' => sprintf( ct_get_table_label( $ct_table->name, ( 1 == $bulk_counts['untrashed'] ) ? 'bulk_untrashed_singular' : 'bulk_untrashed_plural' ), $bulk_counts['untrashed'] ),
+                    );
 
             /**
              * Filters the bulk action updated messages.
@@ -381,17 +455,17 @@ if ( ! class_exists( 'CT_List_View' ) ) :
              * @param array $bulk_messages Arrays of messages. Messages are keyed with 'updated', 'locked', 'deleted', 'trashed', and 'untrashed'.
              * @param array $bulk_counts   Array of item counts for each message, used to build internationalized strings.
              */
-            $bulk_messages = apply_filters( 'bulk_object_updated_messages', $bulk_messages, $bulk_counts );
+            $bulk_messages = apply_filters( 'ct_bulk_object_updated_messages', $bulk_messages, $bulk_counts );
             $bulk_counts = array_filter( $bulk_counts );
 
             ?>
 
             <div class="wrap">
 
-                <h1 class="wp-heading-inline"><?php echo $ct_table->labels->plural_name; ?></h1>
+                <h1 class="wp-heading-inline"><?php echo esc_html( $ct_table->labels->plural_name ); ?></h1>
 
                 <?php if ( property_exists( $ct_table->views, 'add' ) && $ct_table->views->add && current_user_can( $ct_table->cap->create_items ) ) :
-                    echo ' <a href="' . esc_url( $ct_table->views->add->get_link() ) . '" class="page-title-action">' . esc_html( $ct_table->labels->add_new_item ) . '</a>';
+                    echo ' <a href="' . esc_url( $ct_table->views->add->get_link() ) . '" class="page-title-action">' .  esc_html( $ct_table->labels->add_new_item ) . '</a>';
                 endif; ?>
 
                 <hr class="wp-header-end">
@@ -405,35 +479,94 @@ if ( ! class_exists( 'CT_List_View' ) ) :
 
                     //if ( $message == 'trashed' && isset( $_REQUEST['ids'] ) ) {
                         //$ids = preg_replace( '/[^0-9,]/', '', $_REQUEST['ids'] );
-                        //$messages[] = '<a href="' . esc_url( wp_nonce_url( "edit.php?post_type=$post_type&doaction=undo&action=untrash&ids=$ids", "bulk-posts" ) ) . '">' . __('Undo') . '</a>';
+                        //$messages[] = '<a href="' . esc_url( wp_nonce_url( "edit.php?post_type=$post_type&doaction=undo&action=untrash&ids=$ids", "bulk-posts" ) ) . '">' . ct_get_table_label( $ct_table->name, 'undo' ) . '</a>';
                     //}
                 }
 
                 if ( $messages )
-                    echo '<div id="message" class="updated notice is-dismissible"><p>' . join( ' ', $messages ) . '</p></div>';
+                    echo '<div id="message" class="updated notice is-dismissible"><p>' . wp_kses_post( join( ' ', $messages ) ) . '</p></div>';
                 unset( $messages );
 
-                $_SERVER['REQUEST_URI'] = remove_query_arg( array( 'locked', 'skipped', 'updated', 'deleted', 'trashed', 'untrashed' ), $_SERVER['REQUEST_URI'] );
-                ?>
+                $_SERVER['REQUEST_URI'] = remove_query_arg( array( 'locked', 'skipped', 'updated', 'deleted', 'trashed', 'untrashed' ), sanitize_text_field( $_SERVER['REQUEST_URI'] ) );
 
-                <?php $ct_list_table->views(); ?>
+                if ( $this->add_form ) : ?>
 
-                <form id="ct-list-filter" method="get">
+                <div id="col-container" class="wp-clearfix">
+                    <div id="col-left">
+                        <div id="col-wrap">
+                            <?php $this->render_add_form(); ?>
+                        </div>
+                    </div>
+                    <div id="col-right">
+                        <div id="col-wrap">
+                            <?php $this->render_table(); ?>
+                        </div>
+                    </div>
+                </div>
 
-                    <input type="hidden" name="page" value="<?php echo esc_attr( $this->args['menu_slug'] ); ?>" />
+                <?php else :
 
-                    <?php $ct_list_table->search_box( $ct_table->labels->search_items, $ct_table->name ); ?>
+                    $this->render_table();
 
-                    <?php $ct_list_table->display(); ?>
-
-                </form>
-
-                <div id="ajax-response"></div>
-                <br class="clear" />
+                endif; ?>
 
             </div>
 
             <?php
+        }
+
+        function render_add_form() {
+
+            global $ct_table, $ct_list_table;
+
+            ?>
+
+            <div id="form-wrap">
+
+                <h2><?php echo esc_html( $ct_table->labels->add_new_item ); ?></h2>
+
+                <form name="ct_add_form" action="" method="post" id="ct_add_form">
+
+                    <?php wp_nonce_field( 'ct_add_new' ); ?>
+
+                    <?php do_action( "ct_render_{$ct_table->name}_edit_form", 0 ); ?>
+
+                    <p class="submit">
+                        <?php submit_button( $ct_table->labels->add_new_item, 'primary', 'ct-add', false ); ?>
+                        <input type="button" name="" id="ct-add-disabled" class="button button-primary" value="<?php echo esc_attr( $ct_table->labels->add_new_item ); ?>" disabled="disabled" style="display: none;">
+                        <span class="spinner"></span>
+                    </p>
+
+                </form>
+
+            </div>
+
+            <?php
+        }
+
+        function render_table() {
+
+            global $ct_table, $ct_list_table;
+
+            ?>
+
+            <?php $ct_list_table->views(); ?>
+
+            <form id="ct-list-filter" method="get">
+
+                <input type="hidden" name="page" value="<?php echo esc_attr( $this->args['menu_slug'] ); ?>" />
+
+                <?php $ct_list_table->search_box( $ct_table->labels->search_items, $ct_table->name ); ?>
+
+                <?php $ct_list_table->display(); ?>
+
+            </form>
+
+            <div id="ajax-response"></div>
+            <br class="clear" />
+
+            <?php
+
         }
 
     }

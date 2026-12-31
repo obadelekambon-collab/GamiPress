@@ -12,7 +12,7 @@
 defined( 'ABSPATH' ) || exit;
 
 /*
- * Copyright (c) GamiPress (contact@gamipress.com), Ruben Garcia (rubengcdev@gmail.com)
+ * Copyright (c) GamiPress (contact@gamipress.com), AutomatorWP (contact@automatorwp.com), Ruben Garcia (rubengcdev@gmail.com)
  *
  * This program is free software: you can redistribute it and/or modify it
  * under the terms of the GNU Affero General Public License, version 3,
@@ -52,7 +52,6 @@ if ( ! class_exists( 'CT' ) ) :
                 self::$instance->includes();
                 self::$instance->compatibility();
                 self::$instance->hooks();
-                self::$instance->load_textdomain();
 
             }
 
@@ -103,6 +102,9 @@ if ( ! class_exists( 'CT' ) ) :
             // Rest of includes
             require_once CT_DIR . 'includes/functions.php';
             require_once CT_DIR . 'includes/hooks.php';
+            require_once CT_DIR . 'includes/scripts.php';
+            require_once CT_DIR . 'includes/taxonomy.php';
+            require_once CT_DIR . 'includes/utils.php';
 
         }
 
@@ -152,38 +154,6 @@ if ( ! class_exists( 'CT' ) ) :
 
             }
 
-        }
-
-        /**
-         * Internationalization
-         *
-         * @access      public
-         * @since       1.0.0
-         * @return      void
-         */
-        public function load_textdomain() {
-            // Set filter for language directory
-            $lang_dir = CT_DIR . '/languages/';
-            $lang_dir = apply_filters( 'ct_languages_directory', $lang_dir );
-
-            // Traditional WordPress plugin locale filter
-            $locale = apply_filters( 'plugin_locale', get_locale(), 'ct' );
-            $mofile = sprintf( '%1$s-%2$s.mo', 'ct', $locale );
-
-            // Setup paths to current locale file
-            $mofile_local   = $lang_dir . $mofile;
-            $mofile_global  = WP_LANG_DIR . '/ct/' . $mofile;
-
-            if( file_exists( $mofile_global ) ) {
-                // Look in global /wp-content/languages/ct/ folder
-                load_textdomain( 'ct', $mofile_global );
-            } elseif( file_exists( $mofile_local ) ) {
-                // Look in local /wp-content/plugins/ct/languages/ folder
-                load_textdomain( 'ct', $mofile_local );
-            } else {
-                // Load the default language files
-                load_plugin_textdomain( 'ct', false, $lang_dir );
-            }
         }
 
     }

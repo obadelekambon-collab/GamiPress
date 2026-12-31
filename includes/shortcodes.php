@@ -23,15 +23,17 @@ require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_user_points.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_site_points.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_points.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_points_types.php';
+require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_points_leaderboard.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_rank.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_ranks.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_user_rank.php';
-require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_email_settings.php';
 // Inline Shortcodes
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_inline_achievement.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_inline_last_achievements_earned.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_inline_rank.php';
 require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_inline_user_rank.php';
+// Email settings
+require_once GAMIPRESS_DIR . 'includes/shortcodes/gamipress_email_settings.php';
 
 /**
  * Register a new GamiPress Shortcode
@@ -363,7 +365,13 @@ function gamipress_build_shortcode_atts( $shortcode, $values ) {
 
             // If is a checkbox field, then turn value into yes or no
             if( $field['type'] === 'checkbox' ) {
-                $value = ( $values[$field_id] === 'on' ? 'yes' : 'no' );
+
+                if( is_bool( $values[$field_id] ) ) {
+                    $value = ( $values[$field_id] === true ? 'yes' : 'no' );
+                } else {
+                    $value = ( $values[$field_id] === 'on' ? 'yes' : 'no' );
+                }
+                
             }
 
             // If value is an array, setup a comma separated list of it's values

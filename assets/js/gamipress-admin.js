@@ -1,4 +1,4 @@
-(function ( $ ) {
+(function ( $, window, document ) {
 
 	// Selector Control
 	$('.gamipress-selector select').each(function() { gamipress_selector( $(this) ); });
@@ -132,8 +132,8 @@
 
 	$('.gamipress-form').on( 'keyup', 'input#post_name', function() {
 		var field = $(this);
-		var slug = $(this).val();
-		var preview = $(this).next('.cmb2-metabox-description').find('.gamipress-post-name');
+		var slug = field.val();
+		var preview = field.next('.cmb2-metabox-description').find('.gamipress-post-name');
 		var error = gamipress_get_slug_error( slug, current_slug );
 
 		// Update preview element
@@ -166,6 +166,41 @@
 	});
 
 	$('.gamipress-form input#post_name').trigger( 'keyup' );
+
+	// On change singular name, update plural and slug
+	$('.gamipress-form').on( 'keyup', 'input#post_title', function() {
+		var field = $(this);
+		var singular = field.val();
+		var form = field.closest('.gamipress-form');
+		var plural_field = form.find('input#_gamipress_plural_name');
+		var slug_field = form.find('input#post_name');
+
+		// Bail if not plural field found
+		if( plural_field.length === 0 ) {
+			return;
+		}
+
+		// Bail if user does not input letters
+		if( ! /[a-zA-Z]/g.test(singular) ) {
+			return;
+		}
+
+		var plural = singular + 'S';
+
+		// Add the "s" as lowercase if text has any lowercase letter
+		if( /[a-z]/g.test(singular) ) {
+			plural = singular + 's';
+		}
+
+		var slug = plural.toLowerCase().replaceAll(' ', '-');
+
+		// Update plural and slug field
+		plural_field.val( plural );
+		slug_field.val( slug );
+
+		slug_field.trigger('keyup');
+
+	});
 
 	// Edit user rank
     $('body').on('click', '.profile-rank .profile-rank-toggle', function(e) {
@@ -541,6 +576,27 @@
 
     });
 
+	// CMB2 Add Row
+	$(document).on('cmb2_add_row', function(e, added_row) {
+		// Selector Control
+		added_row.find( '.gamipress-selector select' ).each(function() {
+			gamipress_select2_destroy( $(this), false );
+			gamipress_selector( $(this) );
+		});
+
+		// Post Selector Control
+		added_row.find( '.gamipress-post-selector select' ).each(function() {
+			gamipress_select2_destroy( $(this), true );
+			gamipress_post_selector( $(this) );
+		});
+
+		// User Selector Control
+		added_row.find( '.gamipress-user-selector select' ).each(function() {
+			gamipress_select2_destroy( $(this), true );
+			gamipress_user_selector( $(this) );
+		});
+	});
+
     // Pattern tags toggle
 	$('body').on('click', '.gamipress-pattern-tags-list-toggle', function(e) {
 		e.preventDefault();
@@ -588,24 +644,35 @@
 
 	}
 
-	// Hide review notice
-    $('body').on('click', '.gamipress-hide-review-notice', function(e) {
+	// Default badge
+	$('body').on('click', '.gamipress-badge-builder-default-badge-thumb', function (e) {
+		e.preventDefault();
+		e.stopPropagation();
 
-        e.preventDefault();
+		var $this = $(this);
+		var image = $this.data('image');
+		var post  = $this.data('post');
 
-        $.ajax({
-			url: ajaxurl,
-			data: {
-				action: 'gamipress_hide_review_notice',
+		$('.gamipress-badge-builder-default-badge-thumb').removeClass('active');
+		$this.addClass('active');
+
+		$.post(
+			ajaxurl,
+			{
+				action: 'gamipress_badge_builder_set_featured_image',
 				nonce: gamipress_admin.nonce,
-			},
-			success: function(response) {
-				// Hide the notice on success
-				$('.gamipress-review-notice').slideUp('fast');
+				image: image,
+				post_id: post
+			}).done(function (response) {
+
+			if ( ! response || ! response.success )
+				return;
+
+			if (wp && wp.media && wp.media.featuredImage) {
+				wp.media.featuredImage.set( response.data );
 			}
 		});
-
-    });
+	});
 
 	// Target blank on featured menu links
 	$('#adminmenu .gamipress-admin-menu-badge, '
@@ -620,7 +687,7 @@
 		gamipress_start_upgrade( $('#gamipress-upgrade-notice').find('.gamipress-upgrade-progress[data-running-upgrade]').data('running-upgrade') );
 	}
 
-})( jQuery );
+})( jQuery, window, document );
 
 var gamipress_current_upgrade_info;
 var gamipress_current_upgrade_progress;

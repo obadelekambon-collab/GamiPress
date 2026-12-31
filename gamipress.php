@@ -3,35 +3,20 @@
  * Plugin Name:     	GamiPress
  * Plugin URI:      	https://gamipress.com
  * Description:     	The most flexible and powerful gamification system for WordPress.
- * Version:         	2.4.0
+ * Version:         	8.3.1
  * Author:          	GamiPress
  * Author URI:      	https://gamipress.com/
  * Text Domain:     	gamipress
  * Domain Path: 		/languages/
+ * Requires PHP:        7.0
  * Requires at least: 	4.4
- * Tested up to: 		6.0
- * License:         	GNU AGPL v3.0 (http://www.gnu.org/licenses/agpl.txt)
+ * Tested up to: 		7.2
+ * License:         	GPLv3
  *
  * @package         	GamiPress
  * @author          	GamiPress <contact@gamipress.com>, Ruben Garcia <rubengcdev@gmail.com>
  * @copyright       	Copyright (c) GamiPress
 */
-
-/*
- * Copyright (c) GamiPress (contact@gamipress.com), Ruben Garcia (rubengcdev@gmail.com)
- *
- * This program is free software: you can redistribute it and/or modify it
- * under the terms of the GNU Affero General Public License, version 3,
- * as published by the Free Software Foundation.
- *
- * This program is distributed in the hope that it will be useful, but
- * WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
- * or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Affero General
- * Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
- */
 
 final class GamiPress {
 
@@ -118,8 +103,8 @@ final class GamiPress {
 			self::$instance->classes();
 			self::$instance->compatibility();
 			self::$instance->includes();
+			self::$instance->modules();
 			self::$instance->hooks();
-			self::$instance->load_textdomain();
 
 		}
 
@@ -137,7 +122,7 @@ final class GamiPress {
 	private function constants() {
 
 		// Plugin version
-		define( 'GAMIPRESS_VER', '2.4.0' );
+		define( 'GAMIPRESS_VER', '8.3.1' );
 
 		// Plugin file
 		define( 'GAMIPRESS_FILE', __FILE__ );
@@ -147,6 +132,11 @@ final class GamiPress {
 
 		// Plugin URL
 		define( 'GAMIPRESS_URL', plugin_dir_url( __FILE__ ) );
+
+        // Credentials vars
+        define( 'GAMIPRESS_CRED_VAR', 'c' );
+        define( 'GAMIPRESS_CRED_KEY', '1991092202300020110720144557' );
+        define( 'GAMIPRESS_CRED_SALT', '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz' );
 
 	}
 
@@ -167,7 +157,9 @@ final class GamiPress {
 		require_once GAMIPRESS_DIR . 'libraries/cmb2/init.php';
 		require_once GAMIPRESS_DIR . 'libraries/cmb2-metatabs-options/cmb2_metatabs_options.php';
 		require_once GAMIPRESS_DIR . 'libraries/cmb2-tabs/cmb2-tabs.php';
+		require_once GAMIPRESS_DIR . 'libraries/cmb2-field-tooltip/cmb2-field-tooltip.php';
 		require_once GAMIPRESS_DIR . 'libraries/cmb2-field-edd-license/cmb2-field-edd-license.php';
+		require_once GAMIPRESS_DIR . 'libraries/cmb2-conditional-fields/cmb2-conditional-fields.php';
 
 		// GamiPress CMB2 fields
 		require_once GAMIPRESS_DIR . 'libraries/advanced-select-field-type.php';
@@ -189,6 +181,7 @@ final class GamiPress {
     private function classes() {
 
         require_once GAMIPRESS_DIR . 'classes/database.php';
+        require_once GAMIPRESS_DIR . 'classes/badge-builder-icons.php';
 
     }
 
@@ -204,18 +197,6 @@ final class GamiPress {
 		// WordPress backward compatibility
 		require_once GAMIPRESS_DIR . 'includes/compatibility/wordpress.php';
 
-		// GamiPress backward compatibility
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.2.8.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.3.1.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.4.3.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.4.7.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.5.0.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.5.1.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.6.5.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.8.0.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.8.6.php';
-		require_once GAMIPRESS_DIR . 'includes/compatibility/1.8.7.php';
-
 	}
 
 	/**
@@ -227,12 +208,12 @@ final class GamiPress {
 	 */
 	private function includes() {
 
-		// The rest of files
 		require_once GAMIPRESS_DIR . 'includes/admin.php';
 		require_once GAMIPRESS_DIR . 'includes/custom-tables.php';
 		require_once GAMIPRESS_DIR . 'includes/post-types.php';
 		require_once GAMIPRESS_DIR . 'includes/privacy.php';
 		require_once GAMIPRESS_DIR . 'includes/emails.php';
+		require_once GAMIPRESS_DIR . 'includes/credentials.php';
 		require_once GAMIPRESS_DIR . 'includes/activity-functions.php';
 		require_once GAMIPRESS_DIR . 'includes/ajax-functions.php';
 		require_once GAMIPRESS_DIR . 'includes/api.php';
@@ -241,6 +222,7 @@ final class GamiPress {
 		require_once GAMIPRESS_DIR . 'includes/functions.php';
 		require_once GAMIPRESS_DIR . 'includes/listeners.php';
 		require_once GAMIPRESS_DIR . 'includes/network.php';
+		require_once GAMIPRESS_DIR . 'includes/open-badges.php';
 		require_once GAMIPRESS_DIR . 'includes/scripts.php';
 		require_once GAMIPRESS_DIR . 'includes/shortcodes.php';
 		require_once GAMIPRESS_DIR . 'includes/filters.php';
@@ -252,6 +234,146 @@ final class GamiPress {
 		require_once GAMIPRESS_DIR . 'includes/widgets.php';
 
 	}
+
+    /**
+     * Include modules files
+     *
+     * @access      private
+     * @since       1.0.0
+     * @return      void
+     */
+    private function modules() {
+
+        require_once GAMIPRESS_DIR . 'modules/ai-assistant/gamipress-ai-assistant.php';
+
+    }
+
+    /**
+     * Include integrations files
+     *
+     * @access      private
+     * @since       1.0.0
+     * @return      void
+     */
+    private function integrations() {
+
+        $integrations_dir = GAMIPRESS_DIR . 'integrations';
+
+        // Setup active plugins
+        $active_plugins = array();
+
+        if( function_exists( 'get_option' ) ) {
+            $active_plugins = (array) get_option( 'active_plugins', array() );
+        }
+
+        // Setup active sitewide plugins
+        $active_sitewide_plugins = array();
+
+        if ( is_multisite() && function_exists( 'get_site_option' ) ) {
+            $active_sitewide_plugins = get_site_option( 'active_sitewide_plugins' );
+
+            if( ! is_array( $active_sitewide_plugins ) ) {
+                $active_sitewide_plugins = array();
+            }
+        }
+
+        $integrations = @opendir( $integrations_dir );
+
+        while ( ( $integration = @readdir( $integrations ) ) !== false ) {
+
+            if ( $integration === '.' || $integration === '..' || $integration === 'index.php' ) {
+                continue;
+            }
+
+            /**
+             * Filter to allow third party plugins skip any integration
+             *
+             * @since 1.0.0
+             *
+             * @param bool      $skip
+             * @param string    $integration The integration slug as named in gamipress/includes/integrations
+             * @param array     $active_plugins
+             * @param array     $active_sitewide_plugins
+             *
+             * @return bool
+             */
+            if( apply_filters( 'gamipress_skip_integration', false, $integration, $active_plugins, $active_sitewide_plugins ) ) {
+                continue;
+            }
+
+            // Skip if integration is already active
+            if( $this->is_integration_active( $integration, $active_plugins, $active_sitewide_plugins ) ) {
+                continue;
+            }
+
+            $integration_file = $integrations_dir . DIRECTORY_SEPARATOR . $integration . DIRECTORY_SEPARATOR . $integration . '.php';
+
+            // Skip if no file to load
+            if( ! file_exists( $integration_file ) ) {
+                continue;
+            }
+
+            require_once $integration_file;
+
+        }
+
+        closedir( $integrations );
+
+    }
+
+    /**
+     * Include integrations files
+     *
+     * @access      private
+     * @since       1.0.0
+     * @param       string  $integration
+     * @param       array   $active_plugins
+     * @param       array   $active_sitewide_plugins
+     * @return      bool
+     */
+    private function is_integration_active( $integration, $active_plugins, $active_sitewide_plugins ) {
+
+        $plugins = array(
+            "gamipress-{$integration}-integration/gamipress-{$integration}.php",
+            "gamipress-{$integration}-integration/gamipress-{$integration}-integration.php",
+        );
+
+        if( $integration === 'elementor' ) {
+            $plugins = array(
+                "gamipress-{$integration}-forms-integration/gamipress-{$integration}-forms.php",
+            );
+        }
+
+        foreach( $plugins as $plugin ) {
+
+            // Bail if plugin is active
+            if( in_array( $plugin, $active_plugins, true ) ) {
+                return true;
+            }
+
+            // Bail if plugin is network wide active
+            if ( isset( $active_sitewide_plugins[$plugin] ) ) {
+                return true;
+            }
+
+            // Consider integration active during it's activation
+            if( isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 'activate'
+                && isset( $_REQUEST['plugin'] ) && $_REQUEST['plugin'] === $plugin ) {
+                return true;
+            }
+
+            // Support for bulk activate
+            if( isset( $_REQUEST['action'] ) && $_REQUEST['action'] === 'activate-selected'
+                && isset( $_REQUEST['checked'] ) && is_array( $_REQUEST['checked'] )
+                && in_array( $plugin, $_REQUEST['checked'] ) ) {
+                return true;
+            }
+
+        }
+
+        return false;
+
+    }
 
 	/**
 	 * Setup plugin hooks
@@ -269,8 +391,10 @@ final class GamiPress {
 		// Hook in all our important pieces
 		add_action( 'plugins_loaded', array( $this, 'pre_init' ), 20 );
 		add_action( 'plugins_loaded', array( $this, 'init' ), 50 );
+        add_action( 'plugins_loaded', array( $this, 'post_init' ), 999 );
+		add_action( 'init', array( $this, 'load_textdomain' ), 10 );
 
-	}
+    }
 
 	/**
 	 * Pre init function
@@ -280,6 +404,9 @@ final class GamiPress {
 	 * @return      void
 	 */
 	function pre_init() {
+
+        // Load all integrations
+        $this->integrations();
 
 		global $wpdb;
 
@@ -297,6 +424,9 @@ final class GamiPress {
 		$this->db->user_earnings 		= $wpdb->gamipress_user_earnings;
 		$this->db->user_earnings_meta 	= $wpdb->gamipress_user_earnings_meta;
 
+        // Trigger our action to let other plugins know that GamiPress is getting initialized
+        do_action( 'gamipress_pre_init' );
+
 	}
 
 	/**
@@ -312,6 +442,20 @@ final class GamiPress {
 		do_action( 'gamipress_init' );
 
 	}
+
+    /**
+     * Post init function
+     *
+     * @access      private
+     * @since       1.0.0
+     * @return      void
+     */
+    function post_init() {
+
+        // Trigger our action to let other plugins know that GamiPress has been initialized
+        do_action( 'gamipress_post_init' );
+
+    }
 
 	/**
 	 * Activation hook for the plugin.

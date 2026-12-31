@@ -25,7 +25,8 @@ function gamipress_register_points_types_shortcode() {
         'fields'      => array(
             'type' => array(
                 'name'              => __( 'Points Type(s)', 'gamipress' ),
-                'description'       => __( 'Points type(s) to display.', 'gamipress' ),
+                'tooltip'           => __( 'Points type(s) to display.', 'gamipress' ),
+                'label_cb'          => 'cmb_tooltip_label_cb',
                 'shortcode_desc'    => __( 'Single or comma-separated list of points type(s) to display.', 'gamipress' ),
                 'type'              => 'advanced_select',
                 'multiple'          => true,
@@ -37,10 +38,26 @@ function gamipress_register_points_types_shortcode() {
                 'default'           => 'all',
             ),
             'columns' => array(
-                'name'        => __( 'Columns', 'gamipress' ),
-                'description' => __( 'Columns to divide each points type.', 'gamipress' ),
-                'type' 	=> 'select',
-                'options' => array(
+                'name'      => __( 'Columns', 'gamipress' ),
+                'tooltip'   => __( 'Columns to divide each points type.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'select',
+                'options'   => array(
+                    '1' => __( '1 Column', 'gamipress' ),
+                    '2' => __( '2 Columns', 'gamipress' ),
+                    '3' => __( '3 Columns', 'gamipress' ),
+                    '4' => __( '4 Columns', 'gamipress' ),
+                    '5' => __( '5 Columns', 'gamipress' ),
+                    '6' => __( '6 Columns', 'gamipress' ),
+                ),
+                'default' => '1'
+            ),
+            'columns_small' => array(
+                'name'      => __( 'Columns in small screens', 'gamipress' ),
+                'tooltip'   => __( 'Columns to divide each points type in small screens.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'select',
+                'options'   => array(
                     '1' => __( '1 Column', 'gamipress' ),
                     '2' => __( '2 Columns', 'gamipress' ),
                     '3' => __( '3 Columns', 'gamipress' ),
@@ -51,70 +68,70 @@ function gamipress_register_points_types_shortcode() {
                 'default' => '1'
             ),
             'title_size' => array(
-                'name'              => __( 'Title Size', 'gamipress' ),
-                'description'       => __( 'The points type title size.', 'gamipress' ),
-                'type' 		        => 'select',
-                'classes' 		    => 'gamipress-font-size',
-                'options' 	        => array(
-                    'h1'    => __( 'Heading 1', 'gamipress' ),
-                    'h2'    => __( 'Heading 2', 'gamipress' ),
-                    'h3'    => __( 'Heading 3', 'gamipress' ),
-                    'h4'    => __( 'Heading 4', 'gamipress' ),
-                    'h5'    => __( 'Heading 5', 'gamipress' ),
-                    'h6'    => __( 'Heading 6', 'gamipress' ),
-                    'p'     => __( 'Paragraph', 'gamipress' ),
-                ),
-                'default'           => 'h2'
+                'name'      => __( 'Title Size', 'gamipress' ),
+                'tooltip'   => __( 'The points type title size.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'classes'   => 'gamipress-font-size',
+                'options'   => gamipress_title_size_options(),
+                'default'   => 'h2'
             ),
             'thumbnail' => array(
-                'name'        => __( 'Show Thumbnail', 'gamipress' ),
-                'description' => __( 'Display the points type featured image.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
-                'default' => 'yes'
+                'name'      => __( 'Show Thumbnail', 'gamipress' ),
+                'tooltip'   => __( 'Display the points type featured image.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'thumbnail_size' => array(
-                'name'        => __( 'Thumbnail Size (in pixels)', 'gamipress' ),
-                'description' => __( 'The points type featured image size in pixels. Leave empty to use the image size from settings.', 'gamipress' ),
-                'type' 	=> 'text',
+                'name'      => __( 'Thumbnail Size (in pixels)', 'gamipress' ),
+                'tooltip'   => __( 'The points type featured image size in pixels. Leave empty to use the image size from settings.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'text',
                 'attributes' => array(
                     'type' => 'number',
                 )
             ),
             'awards' => array(
-                'name'        => __( 'Show Points Awards', 'gamipress' ),
-                'description' => __( 'Display the points type awards.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
-                'default' => 'yes',
+                'name'      => __( 'Show Points Awards', 'gamipress' ),
+                'tooltip'   => __( 'Display the points type awards.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'  	=> 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'deducts' => array(
-                'name'        => __( 'Show Points Deducts', 'gamipress' ),
-                'description' => __( 'Display the points type deducts.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
-                'default' => 'yes',
+                'name'      => __( 'Show Points Deductions', 'gamipress' ),
+                'tooltip'   => __( 'Display the points type deducts.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'toggle' => array(
-                'name'        => __( 'Show Points Awards/Deducts Toggle', 'gamipress' ),
-                'description' => __( 'Display the points type awards and deducts toggle.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
-                'default' => 'yes'
+                'name'      => __( 'Show Points Awards/Deducts Toggle', 'gamipress' ),
+                'tooltip'   => __( 'Display the points type awards and deducts toggle.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'heading' => array(
-                'name'        => __( 'Show Points Awards/Deducts Heading', 'gamipress' ),
-                'description' => __( 'Display the points type awards and deducts heading text.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
-                'default' => 'yes'
+                'name'      => __( 'Show Points Awards/Deducts Heading', 'gamipress' ),
+                'tooltip'   => __( 'Display the points type awards and deducts heading text.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'heading_size' => array(
-                'name'              => __( 'Points Awards/Deducts Heading Size', 'gamipress' ),
-                'description'       => __( 'The the points type awards and deducts heading text size.', 'gamipress' ),
-                'type' 		        => 'select',
-                'classes' 		    => 'gamipress-font-size',
-                'options' 	        => array(
+                'name'      => __( 'Points Awards/Deducts Heading Size', 'gamipress' ),
+                'tooltip'   => __( 'The the points type awards and deducts heading text size.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'classes'   => 'gamipress-font-size',
+                'options'   => array(
                     'h1'    => __( 'Heading 1', 'gamipress' ),
                     'h2'    => __( 'Heading 2', 'gamipress' ),
                     'h3'    => __( 'Heading 3', 'gamipress' ),
@@ -126,42 +143,47 @@ function gamipress_register_points_types_shortcode() {
                 'default'           => 'h4'
             ),
             'layout' => array(
-                'name'        => __( 'Layout', 'gamipress' ),
-                'description' => __( 'Layout to show the points type.', 'gamipress' ),
-                'type' 		  => 'radio',
-                'options' 	  => gamipress_get_layout_options(),
-                'default' 	  => 'left',
-                'inline' 	  => true,
-                'classes' 	  => 'gamipress-image-options'
+                'name'      => __( 'Layout', 'gamipress' ),
+                'tooltip'   => __( 'Layout to show the points type.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'radio',
+                'options'   => gamipress_get_layout_options(),
+                'default'   => 'left',
+                'inline'    => true,
+                'classes'   => 'gamipress-image-options'
             ),
             'align' => array(
-                'name'        => __( 'Alignment', 'gamipress' ),
-                'description' => __( 'Alignment to show the points.', 'gamipress' ),
-                'type' 		  => 'radio',
-                'options' 	  => gamipress_get_alignment_options(),
-                'default' 	  => 'none',
-                'inline' 	  => true,
-                'classes' 	  => 'gamipress-image-options'
+                'name'      => __( 'Alignment', 'gamipress' ),
+                'tooltip'   => __( 'Alignment to show the points.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'radio',
+                'options'   => gamipress_get_alignment_options(),
+                'default'   => 'none',
+                'inline'    => true,
+                'classes'   => 'gamipress-image-options'
             ),
             'current_user' => array(
-                'name'          => __( 'Current User', 'gamipress' ),
-                'description'   => __( 'Show points awards and deducts earned by the current logged in user.', 'gamipress' ),
-                'type' 		    => 'checkbox',
-                'classes' 	    => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Current User', 'gamipress' ),
+                'tooltip'   => __( 'Show points awards and deducts earned by the current logged in user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'user_id' => array(
-                'name'          => __( 'User', 'gamipress' ),
-                'description'   => __( 'Show points awards and deducts earned by a specific user.', 'gamipress' ),
-                'type'          => 'select',
-                'default'       => '',
+                'name'      => __( 'User', 'gamipress' ),
+                'tooltip'   => __( 'Show points awards and deducts earned by a specific user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'default'   => '',
                 'options_cb'    => 'gamipress_options_cb_users'
             ),
             'wpms' => array(
-                'name'        => __( 'Include Multisite Points Types', 'gamipress' ),
-                'description' => __( 'Show points types from all network sites.', 'gamipress' ),
-                'type' 	=> 'checkbox',
-                'classes' => 'gamipress-switch',
+                'name'      => __( 'Include Multisite Points Types', 'gamipress' ),
+                'tooltip'   => __( 'Show points types from all network sites.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
             ),
         ),
     ) );
@@ -189,12 +211,20 @@ function gamipress_points_types_shortcode( $atts = array(), $content = '' ) {
 
     $atts = shortcode_atts( gamipress_points_types_shortcode_defaults(), $atts, $shortcode );
 
+    // ---------------------------
+    // Attributes Sanitization
+    // ---------------------------
+
+    $atts['title_size'] = gamipress_sanitize_title_size_option( $atts['title_size'] );
+    $atts['heading_size'] = gamipress_sanitize_title_size_option( $atts['heading_size'] );
+
     // Single type check to use dynamic template
     $is_single_type = false;
     $types = explode( ',', $atts['type'] );
+    $points_types_slugs = gamipress_get_points_types_slugs();
 
     if( $atts['type'] === 'all') {
-        $types = gamipress_get_points_types_slugs();
+        $types = $points_types_slugs;
     } else if ( count( $types ) === 1 ) {
         $is_single_type = true;
     }
@@ -213,25 +243,30 @@ function gamipress_points_types_shortcode( $atts = array(), $content = '' ) {
     if( $is_single_type ) {
 
         // Check if points type is valid
-        if ( ! in_array( $atts['type'], gamipress_get_points_types_slugs() ) ) {
+        if ( ! in_array( $atts['type'], $points_types_slugs, true ) ) {
             return gamipress_shortcode_error( __( 'The type provided isn\'t a valid registered points type.', 'gamipress' ), $shortcode );
         }
 
     } else if( $atts['type'] !== 'all' ) {
 
-        // Let's check if all types provided are wrong
-        $all_types_wrong = true;
+        // Filter out invalid points types
+        $valid_types = array();
 
         foreach( $types as $type ) {
-            if ( in_array( $type, gamipress_get_points_types_slugs() ) ) {
-                $all_types_wrong = false;
+            $type = trim( $type );
+
+            if ( in_array( $type, $points_types_slugs, true ) && ! in_array( $type, $valid_types, true ) ) {
+                $valid_types[] = $type;
             }
         }
 
-        // just notify error if all types are wrong
-        if( $all_types_wrong ) {
+        // Just notify error if all types are wrong
+        if( empty( $valid_types ) ) {
             return gamipress_shortcode_error( __( 'All types provided aren\'t valid registered points types.', 'gamipress' ), $shortcode );
         }
+
+        $types = $valid_types;
+        $atts['type'] = implode( ',', $types );
 
     }
 
@@ -331,6 +366,7 @@ function gamipress_points_types_shortcode_defaults() {
     return apply_filters( 'gamipress_points_types_shortcode_defaults', array(
         'type'              => 'all',
         'columns'           => '1',
+        'columns_small'     => '1',
         'title_size'        => 'h2',
         'thumbnail'         => 'yes',
         'thumbnail_size'    => '',

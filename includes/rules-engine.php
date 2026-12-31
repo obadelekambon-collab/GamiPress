@@ -307,7 +307,7 @@ function gamipress_user_has_access_to_points_award( $return = false, $user_id = 
             'post_id'   => absint( $points_award_id ),
             'since'     => absint( gamipress_achievement_last_user_activity( $points_award_id, $user_id ) )
         ) );
-
+        
         // Prevent user to exceed maximum earnings the same points award
         if ( $earned_times >= $maximum_earnings ) {
             $return = false;
@@ -556,6 +556,73 @@ function gamipress_user_meets_role_requirement( $return = false, $user_id = 0, $
 }
 add_filter( 'user_has_access_to_achievement', 'gamipress_user_meets_role_requirement', 10, 6 );
 
+/**
+ * Check if user meets the meta requirement for a given achievement
+ *
+ * @since  1.0.0
+ *
+ * @param bool $return          The default return value
+ * @param int $user_id          The given user's ID
+ * @param int $requirement_id   The given requirement's post ID
+ * @param string $trigger       The trigger triggered
+ * @param int $site_id          The site id
+ * @param array $args           Arguments of this trigger
+ *
+ * @return bool True if user has access to the requirement, false otherwise
+ */
+function gamipress_user_meets_meta_requirement( $return = false, $user_id = 0, $requirement_id = 0, $trigger = '', $site_id = 0, $args = array() ) {
+
+    // If we're not working with a requirement, bail here
+    if ( ! in_array( get_post_type( $requirement_id ), gamipress_get_requirement_types_slugs() ) )
+        return $return;
+
+    // Check if user has access to the achievement ($return will be false if user has exceed the limit or achievement is not published yet)
+    if( ! $return )
+        return $return;
+
+    // Rules engine needs to check if meta key matches required ones
+    if( $return && ( $trigger === 'gamipress_update_post_meta_any_value'
+        || $trigger === 'gamipress_update_user_meta_any_value' ) ) {
+
+        $meta_key = $args[2]; 
+        $required_meta_key = gamipress_get_post_meta( $requirement_id, '_gamipress_meta_key_required', true );
+
+        $return = (bool) ( $meta_key === $required_meta_key );
+        
+    }
+
+    // Rules engine needs to check if meta key and values matches required ones
+    if( $return && ( $trigger === 'gamipress_update_post_meta_specific_value'
+        || $trigger === 'gamipress_update_user_meta_specific_value' ) ) {
+
+        $meta_key = $args[2];
+        $meta_value = $args[3];
+        $required_meta_key = gamipress_get_post_meta( $requirement_id, '_gamipress_meta_key_required', true );
+        $required_meta_value = gamipress_get_post_meta( $requirement_id, '_gamipress_meta_value_required', true );
+        
+        if ( is_numeric( $meta_value ) ){
+            
+            $meta_value = strval( $meta_value );
+        }
+        
+        $return = (bool) ( $meta_key === $required_meta_key );
+
+        if ( $return ) {
+            // Check if field value matches the required one (with support for arrays)
+            if( is_array( $meta_value ) )
+                $return = (bool) ( in_array( $required_meta_value, $meta_value ) );
+            else
+                $return = (bool) ( $meta_value === $required_meta_value );
+        }
+ 
+    }
+
+    // Send back our eligibility
+    return $return;
+
+}
+add_filter( 'user_has_access_to_achievement', 'gamipress_user_meets_meta_requirement', 10, 6 );
+
 /* --------------------------------------------------
  * Completion Checks
    -------------------------------------------------- */
@@ -693,8 +760,8 @@ function gamipress_user_meets_points_requirement( $return = false, $user_id = 0,
             }
 
             // Increase the points awarded of this loop since the achievement will be awarded
-            gamipress_update_user_points_awarded_in_loop( $points_required, $points_type_required, $achievement_id );
-
+            gamipress_update_user_points_awarded_in_loop( $points_required, $points_type_required, $achievement_id, $user_id );
+            
 		} else {
             $return = false;
         }
@@ -720,8 +787,11 @@ function gamipress_user_meets_points_requirement( $return = false, $user_id = 0,
             $minimum_time  	= current_time( 'timestamp' ) - 1;
             $last_activity  = absint( gamipress_achievement_last_user_activity( $achievement_id, $user_id ) );
 
-            if ( $last_activity > $minimum_time )
+            if ( 'rank-requirement' === gamipress_get_post_type( $achievement_id ) ) {
+                $return = true;
+            } elseif ( $last_activity > $minimum_time ) {
                 $return = false;
+            }
 
         } else {
             $return = false;
@@ -863,13 +933,13 @@ function gamipress_user_deserves_limit_requirements( $return = false, $user_id =
 
     }
 
-    // Grab the relevant activity count
-    $activity_count = absint( gamipress_get_achievement_activity_count( $user_id, $achievement_id ) );
+    // Get the required number of check-ins
+    $count = absint( gamipress_get_post_meta( $achievement_id, '_gamipress_count' ) );
 
-    if ( $activity_count !== 0 ) {
-
-        // Get the required number of check-ins
-        $count = absint( gamipress_get_post_meta( $achievement_id, '_gamipress_count' ) );
+    if ( $count > 1 ) {
+        
+        // Grab the relevant activity count
+        $activity_count = absint( gamipress_get_achievement_activity_count( $user_id, $achievement_id ) );
 
         // If exceed the required number of check-ins, then deserve the achievement
         if ( $activity_count < $count ) {
@@ -963,7 +1033,14 @@ function gamipress_get_achievement_activity_count( $user_id = 0, $achievement_id
 
                     // If user hasn't earned this yet, then get activity count from publish date
                     if( $since === 0 ) {
-                        $since = strtotime( gamipress_get_post_date( $achievement_id ) );
+                        $parent_id = absint( gamipress_get_post_field( 'post_parent', $achievement_id ) );
+
+                        // Try to get the date from the parent (achievement, rank or points type), if not possible, get it from the requirement
+                        if( $parent_id !== 0 ) {
+                            $since = strtotime( gamipress_get_post_date( $parent_id ) );
+                        } else {
+                            $since = strtotime( gamipress_get_post_date( $achievement_id ) );
+                        }
                     }
 
                     if( defined( 'GAMIPRESS_DOING_ACTIVITY_RECOUNT' ) && GAMIPRESS_DOING_ACTIVITY_RECOUNT ) {
@@ -1236,7 +1313,6 @@ function gamipress_get_achievement_limit_timestamp( $achievement_id = 0 ) {
  * Award an achievement to the user
  *
  * @since  1.0.0
- * @udated tambaqui fork Added gamipress_award_achievement_object and gamipress_award_achievement_log_meta_data hooks
  *
  * @param  int 	    $achievement_id The given achievement ID to award
  * @param  int 	    $user_id        The given user's ID
@@ -1269,35 +1345,12 @@ function gamipress_award_achievement_to_user( $achievement_id = 0, $user_id = 0,
 	// Setup our achievement
 	$achievement = gamipress_build_achievement_object( $achievement_id );
 
-    /**
-     * Available filter to customize achievement object  with latest event triggered args
-     * 
-     * @param  false|object 	$achievement    The given achievement object
-     * @param  int 	            $user_id        The given user's ID
-     * @param  string 	        $trigger    	The trigger
-     * @param  int 	            $site_id        The triggered site id
-     * @param  array 	        $args           The triggered args
-     */
-    $achievement = apply_filters( 'gamipress_award_achievement_object', $achievement, $user_id, $trigger, $site_id, $args );
-
 	// Update user's earned achievements
 	gamipress_update_user_achievements( array( 'user_id' => $user_id, 'new_achievements' => array( $achievement ) ) );
 
 	// Log the earning of the award
-    $log_meta = array();
-    /**
-     * Available filter to insert custom achievement award log meta data
-     * 
-     * @param  array 	$log_meta
-     * @param  int 	    $user_id        The given user's ID
-     * @param  int 	    $achievement_id The given achievement ID to award
-     * @param  string 	$trigger    	The trigger
-     * @param  int 	    $site_id        The triggered site id
-     * @param  array 	$args           The triggered args
-     */
-    $log_meta = apply_filters( 'gamipress_award_achievement_log_meta_data', $log_meta, $user_id, $achievement_id, $trigger, $site_id, $args );
-    gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id, $trigger, $log_meta );
-
+	gamipress_log_user_achievement_award( $user_id, $achievement_id, $admin_id, $trigger );
+    
 	// Available hook for unlocking any achievement of this achievement type
 	do_action( 'gamipress_unlock_' . $achievement->post_type, $user_id, $achievement_id, $trigger, $site_id, $args );
 
@@ -1306,9 +1359,16 @@ function gamipress_award_achievement_to_user( $achievement_id = 0, $user_id = 0,
 	$is_recursive_filter = ( current_filter() === 'gamipress_award_achievement');
 	$current_key = null;
 
+    $gamipress_award_achievement_filter = $wp_filter[ 'gamipress_award_achievement' ];
+
+    // Ensure that filter is an array
+    if ( ! is_array( $gamipress_award_achievement_filter ) ) {
+        $gamipress_award_achievement_filter = (array) $gamipress_award_achievement_filter;
+    }
+
 	// Get current position
 	if ( $is_recursive_filter ) {
-		$current_key = key( $wp_filter[ 'gamipress_award_achievement' ] );
+        $current_key = key( $gamipress_award_achievement_filter );
     }
 
     /**
@@ -1325,11 +1385,13 @@ function gamipress_award_achievement_to_user( $achievement_id = 0, $user_id = 0,
 	do_action( 'gamipress_award_achievement', $user_id, $achievement_id, $trigger, $site_id, $args );
 
 	if ( $is_recursive_filter ) {
-		reset( $wp_filter[ 'gamipress_award_achievement' ] );
+        
+		reset( $gamipress_award_achievement_filter );
 
-		while ( key( $wp_filter[ 'gamipress_award_achievement' ] ) !== $current_key ) {
-			next( $wp_filter[ 'gamipress_award_achievement' ] );
+		while ( key( $gamipress_award_achievement_filter ) !== $current_key ) {
+			next( $gamipress_award_achievement_filter );
 		}
+
 	}
 
 }
@@ -1444,22 +1506,36 @@ function gamipress_maybe_trigger_unlock_all( $user_id = 0, $achievement_id = 0 )
  * @param  int $achievement_id The given achievement's post ID
  */
 function gamipress_maybe_award_points( $user_id = 0, $achievement_id = 0 ) {
-
 	// Grab our points from the provided post
 	$points = absint( gamipress_get_post_meta( $achievement_id, '_gamipress_points' ) );
 	$points_type = gamipress_get_post_meta( $achievement_id, '_gamipress_points_type' );
 	$points_types = gamipress_get_points_types();
 
-	if ( ! empty( $points ) && isset( $points_types[$points_type] ) ) {
+	if ( isset( $points_types[$points_type] ) ) {
 
-		$post_type = gamipress_get_post_type( $achievement_id );
+        /**
+         * Filter available to override the amount of points to award or deduct
+         *
+         * @since  6.9.8
+         *
+         * @param  int      $points         The points amount
+         * @param  string   $points_type    The points type
+         * @param  int      $user_id        The given user's ID
+         * @param  int      $achievement_id The given achievement's post ID
+         *
+         * @return int
+         */
+        $points = apply_filters( 'gamipress_maybe_award_points_amount', $points, $points_type, $user_id, $achievement_id );
 
-		if( $post_type === 'points-deduct' ) {
-			gamipress_deduct_points_to_user( $user_id, $points, $points_type, array( 'achievement_id' => $achievement_id ) );
-		} else {
-			gamipress_award_points_to_user( $user_id, $points, $points_type, array( 'achievement_id' => $achievement_id ) );
-		}
+        if( ! empty( $points ) ) {
+            $post_type = gamipress_get_post_type( $achievement_id );
 
+            if( $post_type === 'points-deduct' ) {
+                gamipress_deduct_points_to_user( $user_id, $points, $points_type, array( 'achievement_id' => $achievement_id ) );
+            } else {
+                gamipress_award_points_to_user( $user_id, $points, $points_type, array( 'achievement_id' => $achievement_id ) );
+            }
+        }
 	}
 
 }
@@ -1526,7 +1602,7 @@ function gamipress_maybe_award_multiple_points( $user_id = 0, $achievement_id = 
                     gamipress_award_achievement_to_user( $achievement_id, $user_id );
 
                     // On every loop increase the points awarded
-                    gamipress_update_user_points_awarded_in_loop( $points_required, $points_type_required, $achievement_id );
+                    gamipress_update_user_points_awarded_in_loop( $points_required, $points_type_required, $achievement_id, $user_id );
                 }
 
                 // Ending multiple points award
@@ -1554,15 +1630,15 @@ function gamipress_maybe_award_rank( $user_id = 0, $achievement_id = 0 ) {
 	if( gamipress_get_post_type( $achievement_id ) !== 'rank-requirement' ) {
 		return;
     }
-
+    
 	// Get the requirement rank
 	$rank = gamipress_get_rank_requirement_rank( $achievement_id );
-
+    
 	if( ! $rank )
 		return;
 
-	$old_rank = gamipress_get_user_rank( $user_id );
-
+	$old_rank = gamipress_get_user_rank( $user_id, $rank->post_type );
+    
 	// Return if current rank is this one
 	if( $old_rank && $old_rank->ID === $rank->ID )
 		return;
@@ -1641,6 +1717,8 @@ function gamipress_revoke_achievement_to_user( $achievement_id = 0, $user_id = 0
 
 	}
 
+    $earning = false;
+
     if( $earning_id ) {
         $earning = ct_get_object( $earning_id );
     }
@@ -1683,6 +1761,8 @@ function gamipress_revoke_achievement_to_user( $achievement_id = 0, $user_id = 0
 
                 foreach( $requirements as $requirement ) {
                     gamipress_revoke_achievement_to_user( $requirement->ID, $user_id );
+                    $last_interaction = current_time( 'timestamp' );
+                    update_user_meta( $user_id, '_gamipress_' . $requirement->ID . '_last_interaction_timestamp', $last_interaction );
                 }
 
             }
@@ -1725,7 +1805,13 @@ function gamipress_revoke_achievement_to_user( $achievement_id = 0, $user_id = 0
 
         if( $earning ) {
             // Get the points and points type from the user earning entry
+            // Check if negative points
+            $is_negative = $earning->points < 0;
             $points = absint( $earning->points );
+
+            if( $is_negative )
+                $points *= -1; 
+
             $points_type = $earning->points_type;
         } else {
             // Get the points and points type from the post provided
@@ -1823,6 +1909,17 @@ function gamipress_revoke_achievement_to_user( $achievement_id = 0, $user_id = 0
 	if( $earning_id ) {
 		$ct_table->db->delete( $earning_id );
 	}
+
+    /**
+     * Available action for triggering after removing achievement
+     *
+     * @since 2.5.9
+     *
+     * @param int 	$user_id        The given user's ID
+     * @param int 	$achievement_id The given achievement's post ID
+     * @param int 	$earning_id     The user's earning ID
+     */
+	do_action( 'gamipress_revoke_achievement_to_user_after', $user_id, $achievement_id, $earning_id );
 
     ct_reset_setup_table();
 

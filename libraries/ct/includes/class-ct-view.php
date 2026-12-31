@@ -44,6 +44,10 @@ if ( ! class_exists( 'CT_View' ) ) :
                 'menu_icon' => '',
                 'menu_position' => null,
                 'capability' => 'manage_options',
+                'priority' => null, // Used for the hook 'admin_menu'
+                'admin_bar' => false,
+                'admin_bar_parent' => false,
+                'admin_bar_priority' => null, // Used for the hook 'admin_bar_menu'
             ) );
 
             $this->add_hooks();
@@ -58,15 +62,24 @@ if ( ! class_exists( 'CT_View' ) ) :
         public function add_hooks() {
 
             add_action( 'admin_init', array( $this, 'admin_init' ) );
+            add_action( 'admin_init', array( $this, 'override_page_title' ) );
+
+            if( $this->args['priority'] === null ) {
+                $this->args['priority'] = empty( $this->args['parent_slug'] ) ? 20 : 21;
+            }
 
             // Note: sub-menus need to be registered after parent
-            add_action( 'admin_menu', array( $this, 'admin_menu' ), empty( $this->args['parent_slug'] ) ? 10 : 11 );
+            add_action( 'admin_menu', array( $this, 'admin_menu' ), $this->args['priority'] );
 
             add_filter( 'parent_file', array( $this, 'parent_file' ), 10 );
 
             add_filter( 'submenu_file', array( $this, 'submenu_file' ), 10, 2 );
 
             add_action( 'adminmenu', array( $this, 'restore_plugin_page' ), 10, 2 );
+
+            if( $this->args['admin_bar'] ) {
+                add_action( 'admin_bar_menu', array( $this, 'admin_bar_menu' ), ( $this->args['admin_bar_priority'] === null ? 999 : $this->args['admin_bar_priority'] ) );
+            }
 
             add_filter( 'screen_options_show_screen', array( $this, 'show_screen_options' ), 10, 2 );
 
@@ -167,10 +180,10 @@ if ( ! class_exists( 'CT_View' ) ) :
                     return;
                 }
 
-                $option = $_POST['wp_screen_options']['option'];
-                $value = $_POST['wp_screen_options']['value'];
+                $option = sanitize_key( $_POST['wp_screen_options']['option'] );
+                $value = sanitize_text_field( $_POST['wp_screen_options']['value'] );
 
-                if ( $option != sanitize_key( $option ) ) {
+                if ( empty( $option ) ) {
                     return;
                 }
 
@@ -201,7 +214,7 @@ if ( ! class_exists( 'CT_View' ) ) :
 
                 $url = remove_query_arg( array( 'pagenum', 'apage', 'paged' ), wp_get_referer() );
                 if ( isset( $_POST['mode'] ) ) {
-                    $url = add_query_arg( array( 'mode' => $_POST['mode'] ), $url );
+                    $url = add_query_arg( array( 'mode' => sanitize_text_field( $_POST['mode'] ) ), $url );
                 }
 
                 wp_safe_redirect( $url );
@@ -249,18 +262,22 @@ if ( ! class_exists( 'CT_View' ) ) :
                 $this->args['capability'] = $ct_table->capability;
             }
 
+            $page_title = $this->get_page_title();
+            $menu_title = $this->get_menu_title();
+
             if( ! $this->args['show_in_menu'] ) {
 
-                add_submenu_page( null, $this->args['page_title'], $this->args['menu_title'], $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ) );
+                // Add in a hidden menu
+                add_submenu_page( '', $page_title, $menu_title, $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ) );
 
             } else {
 
                 if( empty( $this->args['parent_slug'] ) ) {
                     // View menu
-                    add_menu_page( $this->args['page_title'], $this->args['menu_title'], $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ), $this->args['menu_icon'], $this->args['menu_position'] );
+                    add_menu_page( $page_title, $menu_title, $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ), $this->args['menu_icon'], $this->args['menu_position'] );
                 } else {
                     // View sub menu
-                    add_submenu_page( $this->args['parent_slug'], $this->args['page_title'], $this->args['menu_title'], $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ) );
+                    add_submenu_page( $this->args['parent_slug'], $page_title, $menu_title, $this->args['capability'], $this->args['menu_slug'], array( $this, 'render' ) );
                 }
 
             }
@@ -364,6 +381,17 @@ if ( ! class_exists( 'CT_View' ) ) :
 
         }
 
+        public function admin_bar_menu( $wp_admin_bar ) {
+
+            $wp_admin_bar->add_node( array(
+                'id'     => $this->args['menu_slug'],
+                'title'  => $this->get_page_title(),
+                'parent' => $this->args['admin_bar_parent'],
+                'href'   => admin_url( 'admin.php?page=' . $this->args['menu_slug'] )
+            ) );
+
+        }
+
         public function is_current_view() {
 
             global $ct_registered_tables, $pagenow;
@@ -385,6 +413,53 @@ if ( ! class_exists( 'CT_View' ) ) :
             }
 
             return true;
+        }
+
+        public function get_page_title() {
+            
+            $prefix = substr( $this->args['menu_slug'], 0, 4 );
+
+            switch( $prefix ) {
+                case 'add_':
+                    $title = ct_get_table_label( $this->name, 'add_page_title' );
+                    break;
+                case 'edit':
+                    $title = ct_get_table_label( $this->name, 'edit_page_title' );
+                    break;
+                default:
+                    $title = ct_get_table_label( $this->name, 'list_page_title' );
+                    break;
+            }
+
+            if( ! empty( $title ) ) {
+                return $title;
+            }
+
+            return $this->args['page_title'];
+            
+        }
+
+        public function get_menu_title() {
+
+            $prefix = substr( $this->args['menu_slug'], 0, 4 );
+
+            switch( $prefix ) {
+                case 'add_':
+                    $title = ct_get_table_label( $this->name, 'add_menu_title' );
+                    break;
+                case 'edit':
+                    $title = ct_get_table_label( $this->name, 'edit_menu_title' );
+                    break;
+                default:
+                    $title = ct_get_table_label( $this->name, 'list_menu_title' );
+                    break;
+            }
+
+            if( ! empty( $title ) ) {
+                return $title;
+            }
+
+            return $this->args['menu_title'];
         }
 
         public function get_slug() {
@@ -441,6 +516,27 @@ if ( ! class_exists( 'CT_View' ) ) :
 
             do_action( "ct_render_{$this->name}_view", $this );
 
+        }
+
+        /**
+         * Set the $title global to avoid warnings
+         *
+         * @since	    1.0.0
+         *
+         * @return      string
+         */
+        public function override_page_title() {
+            
+            global $title;
+
+            if ( $this->is_current_view() ) {
+
+                if ( is_null( $title ) || empty( $title ) ) {
+                    $title = $this->get_page_title();
+                    
+                }
+                
+            }
         }
 
     }

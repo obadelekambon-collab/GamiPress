@@ -1,3 +1,6 @@
+var gamipress_requirements_unsaved_changes = false;
+
+
 (function($) {
 
     // Hide requirements meta box if unnecessary
@@ -107,7 +110,7 @@
 
     // On change requirement title, also update requirement header title
     $('.requirements-list').on( 'change keyup', '.requirement-title input', function() {
-        $(this).closest('.requirement-row').find('.requirement-header-title strong').html($(this).val());
+        $(this).closest('.requirement-row').find('.requirement-header-title strong').html(gamipress_strip_scripts($(this).val()));
     });
 
     // Listen for our change to our trigger type selectors
@@ -162,6 +165,31 @@
         } else {
             // Hide points condition field
             points_condition_selector.hide();
+        }
+
+        // Metas condition
+        var meta_key_selector = $(this).siblings('.meta-key-required');
+
+        if( trigger_type === 'gamipress_update_post_meta_any_value'
+        || trigger_type === 'gamipress_update_user_meta_any_value'
+        || trigger_type === 'gamipress_update_post_meta_specific_value'
+        || trigger_type === 'gamipress_update_user_meta_specific_value' ) {
+            // Show meta key field
+            meta_key_selector.show();
+        } else {
+            // Hide meta key field
+            meta_key_selector.hide();
+        }
+
+        var meta_value_selector = $(this).siblings('.meta-value-required');
+
+        if( trigger_type === 'gamipress_update_post_meta_specific_value'
+        || trigger_type === 'gamipress_update_user_meta_specific_value' ) {
+            // Show meta value field
+            meta_value_selector.show();
+        } else {
+            // Hide meta value field
+            meta_value_selector.hide();
         }
 
         // Required points
@@ -422,7 +450,7 @@
         $(this).data('unsaved-value', $(this).val());
     });
 
-    // Check if any field has change their values
+    // Check if any field has changed their values
     $('.requirements-list').on( 'change', 'input, select, textarea', function() {
 
         var row = $(this).closest('.requirement-row');
@@ -444,12 +472,31 @@
         // If has unsaved changes and not the waring, add it
         if( has_unsaved_changes && ! row.find('.requirement-header-title .requirement-unsaved-changes').length ) {
             row.find('.requirement-header-title').append('<span class="requirement-unsaved-changes dashicons dashicons-warning" title="' + gamipress_requirements_ui.unsaved_changes_text + '"></span>');
+            gamipress_requirements_unsaved_changes = true;
         }
 
         // Trigger change on sequential input to update the requirements order display
         $("#_gamipress_sequential").trigger('change');
 
     });
+
+    // Check on save post (block editor)
+    // Note: On block editor, the button is added through JS, so we need to wait some time to get it inside
+    setTimeout(function() {
+        $('button.editor-post-publish-button').on( 'click', function() {
+            if( gamipress_requirements_unsaved_changes ) {
+                $('.gamipress-save-requirements').trigger('click');
+            }
+        } );
+    }, 2000 );
+
+
+    // Check on save post
+    $('form#post').on( 'submit', function() {
+        if( gamipress_requirements_unsaved_changes ) {
+            $('.gamipress-save-requirements').trigger('click');
+        }
+    } );
 })(jQuery);
 
 /**
@@ -679,6 +726,21 @@ function gamipress_update_requirements( element, loop ) {
             requirement_details.maximum_earnings = requirement.find( '.maximum-earnings' ).val();
         }
 
+        if( requirement_details.trigger_type === 'gamipress_update_user_meta_any_value'
+        || requirement_details.trigger_type === 'gamipress_update_post_meta_any_value' ) {
+            
+            requirement_details.meta_key_required = requirement.find( '.meta-key-required' ).val();
+    
+        }
+
+        if( requirement_details.trigger_type === 'gamipress_update_user_meta_specific_value'
+        || requirement_details.trigger_type === 'gamipress_update_post_meta_specific_value' ) {
+            
+            requirement_details.meta_key_required = requirement.find( '.meta-key-required' ).val();
+            requirement_details.meta_value_required = requirement.find( '.meta-value-required' ).val();
+    
+        }
+
         /**
          * Allow external functions to add their own data to the array
          *
@@ -747,6 +809,7 @@ function gamipress_update_requirements( element, loop ) {
 
             }
 
+            gamipress_requirements_unsaved_changes = false;
 
         }
     );
