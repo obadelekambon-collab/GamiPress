@@ -26,7 +26,6 @@ function gamipress_register_scripts() {
 
     // Scripts
     wp_register_script( 'gamipress-js', GAMIPRESS_URL . 'assets/js/gamipress' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
-    wp_register_script( 'gamipress-events-js', GAMIPRESS_URL . 'assets/js/gamipress-events' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
 
 }
 add_action( 'init', 'gamipress_register_scripts' );
@@ -40,39 +39,22 @@ add_action( 'init', 'gamipress_register_scripts' );
 function gamipress_enqueue_scripts( $hook = null ) {
 
     // Stylesheets
-    if( ! (bool) gamipress_get_option( 'disable_css', false ) ) {
-        wp_enqueue_style( 'gamipress-css' );
-    }
+    wp_enqueue_style( 'gamipress-css' );
 
     // Scripts
-    if( ! (bool) gamipress_get_option( 'disable_js', false ) ) {
+    $achievement_fields = array();
 
-        $achievement_fields = array();
-
-        if( isset( GamiPress()->shortcodes['gamipress_achievement'] ) && is_array( GamiPress()->shortcodes['gamipress_achievement']->fields ) ) {
-            $achievement_fields = array_keys( GamiPress()->shortcodes['gamipress_achievement']->fields );
-        }
-
-        wp_localize_script( 'gamipress-js', 'gamipress', array(
-            'ajaxurl'               => esc_url( admin_url( 'admin-ajax.php', 'relative' ) ),
-            'nonce'                 => gamipress_get_nonce(),
-            'achievement_fields'    => $achievement_fields
-        ) );
-
-        wp_enqueue_script( 'gamipress-js' );
+    if( isset( GamiPress()->shortcodes['gamipress_achievement'] ) && is_array( GamiPress()->shortcodes['gamipress_achievement']->fields ) ) {
+        $achievement_fields = array_keys( GamiPress()->shortcodes['gamipress_achievement']->fields );
     }
 
-    // Events script can't be affected by the disable_js option
-    wp_localize_script( 'gamipress-events-js', 'gamipress_events', array(
-        'ajaxurl'       => esc_url( admin_url( 'admin-ajax.php', 'relative' ) ),
-        'nonce'         => gamipress_get_nonce(),
-        'user_id'       => get_current_user_id(),
-        'post_id'       => get_the_ID(),
-        'server_date'   => date( 'Y-m-d', current_time( 'timestamp' ) ),
-        'debug_mode'    => gamipress_is_debug_mode()
+    wp_localize_script( 'gamipress-js', 'gamipress', array(
+        'ajaxurl'               => esc_url( admin_url( 'admin-ajax.php', 'relative' ) ),
+        'nonce'                 => gamipress_get_nonce(),
+        'achievement_fields'    => $achievement_fields
     ) );
 
-    wp_enqueue_script( 'gamipress-events-js' );
+    wp_enqueue_script( 'gamipress-js' );
 
 }
 add_action( 'wp_enqueue_scripts', 'gamipress_enqueue_scripts' );
@@ -91,6 +73,7 @@ function gamipress_admin_register_scripts() {
     // Libraries
     wp_register_style( 'gamipress-select2-css', GAMIPRESS_URL . 'assets/libs/select2/css/select2' . $suffix . '.css', array( ), GAMIPRESS_VER, 'all' );
     wp_register_script( 'gamipress-select2-js', GAMIPRESS_URL . 'assets/js/gamipress-select2' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
+    wp_register_script( 'gamipress-fabric-js', GAMIPRESS_URL . 'assets/libs/fabric/fabric.min.js', array( 'jquery' ), GAMIPRESS_VER, true );
 
     // Stylesheets
     wp_register_style( 'gamipress-admin-css', GAMIPRESS_URL . 'assets/css/gamipress-admin' . $suffix . '.css', array( ), GAMIPRESS_VER, 'all' );
@@ -98,11 +81,14 @@ function gamipress_admin_register_scripts() {
     // Scripts
     wp_register_script( 'gamipress-admin-functions-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-functions' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
     wp_register_script( 'gamipress-admin-js', GAMIPRESS_URL . 'assets/js/gamipress-admin' . $suffix . '.js', array( 'jquery', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
+    wp_register_script( 'gamipress-admin-notices-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-notices' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, false );
     wp_register_script( 'gamipress-admin-widgets-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-widgets' . $suffix . '.js', array( 'jquery', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
     wp_register_script( 'gamipress-requirements-ui-js', GAMIPRESS_URL . 'assets/js/gamipress-requirements-ui' . $suffix . '.js', array( 'jquery', 'jquery-ui-sortable', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
     wp_register_script( 'gamipress-log-extra-data-ui-js', GAMIPRESS_URL . 'assets/js/gamipress-log-extra-data-ui' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
     wp_register_script( 'gamipress-admin-settings-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-settings' . $suffix . '.js', array( 'jquery' ), GAMIPRESS_VER, true );
     wp_register_script( 'gamipress-admin-tools-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-tools' . $suffix . '.js', array( 'jquery', 'jquery-ui-dialog', 'gamipress-admin-functions-js', 'gamipress-select2-js' ), GAMIPRESS_VER, true );
+    wp_register_script( 'gamipress-admin-badge-builder-js', GAMIPRESS_URL . 'assets/js/gamipress-admin-badge-builder' . $suffix . '.js', array( 'jquery', 'gamipress-fabric-js' ), GAMIPRESS_VER, true );
+    wp_register_script( 'gamipress-badge-builder-editor-js', GAMIPRESS_URL . 'assets/js/gamipress-badge-builder-editor.min.js', array( 'jquery', 'gamipress-admin-badge-builder-js' ), GAMIPRESS_VER, true );
 
 }
 add_action( 'admin_init', 'gamipress_admin_register_scripts' );
@@ -125,20 +111,18 @@ function gamipress_admin_enqueue_scripts( $hook ) {
         'nonce' => gamipress_get_admin_nonce(),
     ) );
 
+    // Localize admin script
+    wp_localize_script( 'gamipress-admin-notices-js', 'gamipress_admin_notices', array(
+        'nonce' => gamipress_get_admin_nonce(),
+    ) );
+
     // Scripts
     wp_enqueue_script( 'gamipress-admin-js' );
+    wp_enqueue_script( 'gamipress-admin-notices-js' );
 
-    if(
-        in_array( $post_type, array( 'points-type', 'achievement-type', 'rank-type' ) )
-        || in_array( $post_type, gamipress_get_achievement_types_slugs() )
-        || in_array( $post_type, gamipress_get_rank_types_slugs() )
-        || $hook === 'widgets.php'
-        || $hook === 'gamipress_page_gamipress_settings'
-        || $hook === 'gamipress_page_gamipress_tools'
-    ) {
-        // Enqueue admin functions
-        gamipress_enqueue_admin_functions_script();
-    }
+
+    // Enqueue admin functions
+    gamipress_enqueue_admin_functions_script();
 
     // Requirements ui script
     if (
@@ -217,6 +201,35 @@ function gamipress_admin_enqueue_scripts( $hook ) {
 
     }
 
+    // Badge Builder
+    if( $hook === 'gamipress_page_gamipress_badge_builder' ) {
+
+        $icons = gamipress_badge_builder_get_icons();
+        $shapes_ids = array_keys( $icons['shapes']['icons'] );
+        $icons_ids = array();
+        foreach( $icons as $group_id => $group ) {
+            if( in_array( $group_id, array( 'shapes', 'editor', 'logos' ) ) ) continue;
+
+            $icons_ids = array_merge( $icons_ids, array_keys( $icons[$group_id]['icons'] ) );
+        }
+
+        // Scripts
+        wp_localize_script( 'gamipress-admin-badge-builder-js', 'gamipress_admin_badge_builder', array(
+            'nonce'                     => gamipress_get_admin_nonce(),
+            'color_palettes'            => gamipress_badge_builder_get_color_palettes(),
+            'insert_text_here'          => __( 'Insert text here', 'gamipress' ),
+            'show_text'                 => __( 'Show', 'gamipress' ),
+            'hide_text'                 => __( 'Hide', 'gamipress' ),
+            'shapes'                    => $shapes_ids,
+            'icons'                     => $icons_ids,
+        ) );
+
+        wp_enqueue_script( 'gamipress-fabric-js' );
+        wp_enqueue_script( 'gamipress-admin-badge-builder-js' );
+        wp_enqueue_script( 'gamipress-badge-builder-editor-js' );
+
+    }
+
 }
 add_action( 'admin_enqueue_scripts', 'gamipress_admin_enqueue_scripts' );
 
@@ -227,6 +240,8 @@ add_action( 'admin_enqueue_scripts', 'gamipress_admin_enqueue_scripts' );
  * @return      void
  */
 function gamipress_enqueue_admin_bar_scripts() {
+
+    if( ! (bool) gamipress_get_option( 'admin_bar', false ) ) return false;
 
     wp_enqueue_style( 'gamipress-admin-bar-css' );
 
@@ -249,7 +264,7 @@ function gamipress_blocks_editor_assets() {
 add_action( 'enqueue_block_editor_assets', 'gamipress_blocks_editor_assets' );
 
 /**
- * Localize Gutenberg block assets.
+ * Localize block assets.
  *
  * @since 1.6.0
  */
@@ -288,6 +303,18 @@ function gamipress_localize_blocks_editor_assets() {
 
 }
 add_action( 'enqueue_block_editor_assets', 'gamipress_localize_blocks_editor_assets', 11 );
+
+/**
+ * Enqueue block content assets.
+ *
+ * @since 1.6.0
+ */
+function gamipress_enqueue_block_assets() {
+    if ( is_admin() ) {
+        gamipress_enqueue_scripts();
+    }
+}
+add_action( 'enqueue_block_assets', 'gamipress_enqueue_block_assets', 11 );
 
 /**
  * Enqueue the admin functions script with all required components

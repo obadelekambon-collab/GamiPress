@@ -23,10 +23,13 @@ if( ! function_exists( 'cmb2_render_advanced_select_field_type' ) ) :
             'id'      => $field_type_object->_id(),
         ) );
 
+        $attrs['data-close-on-select'] = 'true';
+
         // Support for multiple
         if( $field->args['multiple'] ) {
             $attrs['name'] = $attrs['name'] . '[]';
             $attrs['multiple'] = 'true';
+            $attrs['data-close-on-select'] = 'false';
         }
 
         // Parse options
@@ -37,15 +40,15 @@ if( ! function_exists( 'cmb2_render_advanced_select_field_type' ) ) :
             if( is_array( $option ) ) {
 
                 // Options group
-                $options .= '<optgroup label="'. $value .'">';
+                $options .= sprintf( '<optgroup label="%s">', esc_attr( $value ) );
 
                 foreach ( $option as $key => $label ) {
                     $selected = ( is_array( $escaped_value ) && in_array( $key, $escaped_value ) ) || $escaped_value === $key;
 
                     $options .= sprintf( '<option value="%s"%s>%s</option>',
-                        $key,
+                        esc_attr( $key ),
                         $selected ? 'selected="selected"' : '',
-                        $label
+                        esc_html( $label )
                     );
                 }
 
@@ -57,9 +60,9 @@ if( ! function_exists( 'cmb2_render_advanced_select_field_type' ) ) :
 
                 //Single option
                 $options .= sprintf( '<option value="%s"%s>%s</option>',
-                    $value,
+                    esc_attr( $value ),
                     $selected ? 'selected="selected"' : '',
-                    $option
+                    esc_html( $option )
                 );
 
             }

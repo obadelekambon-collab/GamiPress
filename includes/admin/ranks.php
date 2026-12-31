@@ -125,16 +125,16 @@ function gamipress_rank_posts_custom_columns( $column_name, $post_id ) {
                     get_edit_post_link( $post_id ),
                     /* translators: %s: post title */
                     esc_attr( sprintf( __( '&#8220;%s&#8221; (Edit)' ), get_post_field( 'post_title', $post_id ) ) ),
-                    get_the_post_thumbnail( $post_id, array( 32, 32 ) )
+                    gamipress_get_the_post_thumbnail( $post_id, array( 32, 32 ) )
                 );
             } else {
-                echo get_the_post_thumbnail( $post_id, array( 32, 32 ) );
+                echo gamipress_get_the_post_thumbnail( $post_id, array( 32, 32 ) );
             }
 
             break;
         case 'priority':
 
-            echo get_post_field( 'menu_order', $post_id );
+            echo absint( get_post_field( 'menu_order', $post_id ) );
 
             break;
         case 'unlock_with_points':
@@ -207,7 +207,7 @@ function gamipress_next_rank_content_cb( $field, $object_id, $object_type ) {
             <label><?php echo sprintf( __( 'Next %s', 'gamipress' ), gamipress_get_rank_type_singular( $rank_type, true ) ); ?></label>
         </div>
         <p>
-            <?php echo $rank->post_title; ?>
+            <?php echo esc_html( $rank->post_title ); ?>
             <a href="<?php echo get_edit_post_link( $rank->ID ); ?>"><?php _e( 'Edit' ); ?></a>
         </p>
     <?php endif;
@@ -230,7 +230,7 @@ function gamipress_prev_rank_content_cb( $field, $object_id, $object_type ) {
             <label><?php echo sprintf( __( 'Previous %s', 'gamipress' ), gamipress_get_rank_type_singular( $rank_type, true ) ); ?></label>
         </div>
         <p>
-            <?php echo $rank->post_title; ?>
+            <?php echo esc_html( $rank->post_title ); ?>
             <a href="<?php echo get_edit_post_link( $rank->ID ); ?>"><?php _e( 'Edit' ); ?></a>
         </p>
     <?php endif;

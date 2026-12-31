@@ -29,6 +29,15 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
         $points_types_options[$slug] = $data['plural_name'];
     }
 
+    // Grab our requirement types as an array
+    $requirement_types_options = array(
+        '' => __( 'Choose a requirement type', 'gamipress' )
+    );
+
+    foreach( gamipress_get_requirement_types() as $slug => $data ) {
+        $requirement_types_options[$slug] = $data['singular_name'];
+    }
+
     $meta_boxes['bulk-revokes'] = array(
         'title' => gamipress_dashicon( 'no-alt' ) . __( 'Bulk Revokes', 'gamipress' ),
         'fields' => apply_filters( 'gamipress_bulk_revokes_tool_fields', array(
@@ -37,57 +46,70 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
 
             'bulk_revoke_points' => array(
                 'name' => __( 'Points to Deduct', 'gamipress' ),
-                'desc' => __( 'Points amount to deduct (the amount will be deducted to the current user balance).', 'gamipress' ),
+                'tooltip'   => __( 'Points amount to deduct (the amount will be deducted to the current user balance).', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'text_small',
                 'default' => '0',
             ),
             'bulk_revoke_points_type' => array(
                 'name' => __( 'Points Type', 'gamipress' ),
-                'desc' => __( 'Points type of points amount to deduct.', 'gamipress' ),
+                'tooltip'   => __( 'Points type of points amount to deduct.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'select',
                 'options' => $points_types_options
             ),
             'bulk_revoke_points_register_movement' => array(
                 'name' => __( 'Register on user earnings', 'gamipress' ),
-                'desc' => __( 'Check this option to register this balance movement on user earnings.', 'gamipress' ),
+                'tooltip'   => __( 'Check this option to register this balance movement on user earnings.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch'
             ),
             'bulk_revoke_points_earnings_text' => array(
                 'name' => __( 'Earning entry text', 'gamipress' ),
-                'desc' => __( 'Enter the line text to be displayed on user earnings.', 'gamipress' ),
+                'tooltip'   => __( 'Enter the line text to be displayed on user earnings.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'text',
+                'show_if' => array( 'bulk_revoke_points_register_movement' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
                 'default' => __( 'Manual balance adjustment', 'gamipress' ),
             ),
             'bulk_revoke_points_all_users' => array(
                 'name' => __( 'Deduct to all users', 'gamipress' ),
-                'desc' => __( 'Check this option to deduct the points amount to all users.', 'gamipress' ),
+                'tooltip'   => __( 'Check this option to deduct the points amount to all users.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch'
             ),
             'bulk_revoke_points_users' => array(
                 'name' => __( 'Users to deduct', 'gamipress' ),
-                'desc' => __( 'Choose users to deduct this points amount.', 'gamipress' ),
+                'tooltip'   => __( 'Choose users to deduct this points amount.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-user-selector',
+                'custom_classes' 	        => 'gamipress-user-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose users(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_users',
+                'hide_if' => array( 'bulk_revoke_points_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_points_roles' => array(
                 'name' => __( 'Roles to deduct', 'gamipress' ),
-                'desc' => __( 'Choose roles to deduct this points amount.', 'gamipress' ),
+                'tooltip'   => __( 'Choose roles to deduct this points amount.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-selector',
+                'custom_classes' 	        => 'gamipress-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose role(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_roles',
+                'hide_if' => array( 'bulk_revoke_points_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_points_button' => array(
                 'label' => __( 'Deduct Points', 'gamipress' ),
@@ -99,7 +121,8 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
 
             'bulk_revoke_achievements' => array(
                 'name' => __( 'Achievements to Revoke', 'gamipress' ),
-                'desc' => __( 'Choose the achievements to revoke.', 'gamipress' ),
+                'tooltip'   => __( 'Choose the achievements to revoke.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
                 'classes' 	        => 'gamipress-post-selector',
@@ -112,33 +135,40 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
             ),
             'bulk_revoke_achievements_all_users' => array(
                 'name' => __( 'Revoke to all users', 'gamipress' ),
-                'desc' => __( 'Check this option to revoke the achievements to all users.', 'gamipress' ),
+                'tooltip'   => __( 'Check this option to revoke the achievements to all users.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch'
             ),
             'bulk_revoke_achievements_users' => array(
                 'name' => __( 'Users to revoke', 'gamipress' ),
-                'desc' => __( 'Choose users to revoke this achievements.', 'gamipress' ),
+                'tooltip'   => __( 'Choose users to revoke this achievements.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-user-selector',
+                'custom_classes' 	        => 'gamipress-user-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose users(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_users',
+                'hide_if' => array( 'bulk_revoke_achievements_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_achievements_roles' => array(
                 'name' => __( 'Roles to revoke', 'gamipress' ),
-                'desc' => __( 'Choose roles to revoke this achievements.', 'gamipress' ),
+                'tooltip'   => __( 'Choose roles to revoke this achievements.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-selector',
+                'custom_classes' 	        => 'gamipress-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose role(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_roles',
+                'hide_if' => array( 'bulk_revoke_achievements_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_achievements_button' => array(
                 'label' => __( 'Revoke Achievements', 'gamipress' ),
@@ -150,8 +180,9 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
 
             'bulk_revoke_rank' => array(
                 'name' => __( 'Rank to Revoke', 'gamipress' ),
-                'desc' => __( 'Choose the rank to revoke.', 'gamipress' )
-                . '<br>' . __( '<strong>Important!</strong> Users on higher rank will be downgrade to this rank.', 'gamipress' ),
+                'tooltip'   => __( 'Choose the rank to revoke.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'desc' => __( '<strong>Important!</strong> Users on higher rank will be downgrade to this rank.', 'gamipress' ),
                 'type' => 'advanced_select',
                 'classes' 	        => 'gamipress-post-selector',
                 'attributes' 	    => array(
@@ -162,36 +193,112 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
             ),
             'bulk_revoke_rank_all_users' => array(
                 'name' => __( 'Revoke to all users', 'gamipress' ),
-                'desc' => __( 'Check this option to revoke the rank to all users.', 'gamipress' ),
+                'tooltip'   => __( 'Check this option to revoke the rank to all users.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch'
             ),
             'bulk_revoke_rank_users' => array(
                 'name' => __( 'Users to revoke', 'gamipress' ),
-                'desc' => __( 'Choose users to revoke this rank.', 'gamipress' ),
+                'tooltip'   => __( 'Choose users to revoke this rank.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-user-selector',
+                'custom_classes' 	        => 'gamipress-user-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose users(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_users',
+                'hide_if' => array( 'bulk_revoke_rank_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_rank_roles' => array(
                 'name' => __( 'Roles to revoke', 'gamipress' ),
-                'desc' => __( 'Choose roles to revoke this rank.', 'gamipress' ),
+                'tooltip'   => __( 'Choose roles to revoke this rank.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'advanced_select',
                 'multiple' => true,
-                'classes' 	        => 'gamipress-selector',
+                'custom_classes' 	        => 'gamipress-selector',
                 'attributes' 	    => array(
                     'data-placeholder' => __( 'Choose role(s)', 'gamipress' ),
                     'data-close-on-select' => 'false',
                 ),
                 'options_cb' => 'gamipress_options_cb_roles',
+                'hide_if' => array( 'bulk_revoke_rank_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
             ),
             'bulk_revoke_rank_button' => array(
                 'label' => __( 'Revoke Rank', 'gamipress' ),
+                'type' => 'button',
+                'button' => 'primary'
+            ),
+
+            // Requirements
+
+            'bulk_revoke_requirements_type' => array(
+                'name' => __( 'Requirement Type', 'gamipress' ),
+                'tooltip'   => __( 'Choose the requirement type to revoke.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'select',
+                'options' => $requirement_types_options,
+            ),
+            'bulk_revoke_requirements' => array(
+                'name' => __( 'Requirements to Award', 'gamipress' ),
+                'tooltip'   => __( 'Choose the requirements to revoke.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'advanced_select',
+                'multiple' => true,
+                'custom_classes' 	        => 'gamipress-post-selector',
+                'attributes' 	    => array(
+                    'data-action' => 'gamipress_get_requirements',
+                    'data-post-type' => implode( ',',  gamipress_get_requirement_types_slugs() ),
+                    'data-placeholder' => __( 'Choose requirement(s)', 'gamipress' ),
+                    'data-close-on-select' => 'false',
+                ),
+                'options_cb' => 'gamipress_options_cb_posts',
+                'hide_if' => array( 'bulk_revoke_requirements_type' => '' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
+            ),
+            'bulk_revoke_requirements_all_users' => array(
+                'name' => __( 'Award to all users', 'gamipress' ),
+                'tooltip'   => __( 'Check this option to revoke the requirements to all users.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'checkbox',
+                'classes' => 'gamipress-switch'
+            ),
+            'bulk_revoke_requirements_users' => array(
+                'name' => __( 'Users to revoke', 'gamipress' ),
+                'tooltip'   => __( 'Choose users to revoke this requirements.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'advanced_select',
+                'multiple' => true,
+                'custom_classes' 	        => 'gamipress-user-selector',
+                'attributes' 	    => array(
+                    'data-placeholder' => __( 'Choose users(s)', 'gamipress' ),
+                    'data-close-on-select' => 'false',
+                ),
+                'options_cb' => 'gamipress_options_cb_users',
+                'hide_if' => array( 'bulk_revoke_requirements_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
+            ),
+            'bulk_revoke_requirements_roles' => array(
+                'name' => __( 'Roles to revoke', 'gamipress' ),
+                'tooltip'   => __( 'Choose roles to revoke this requirements.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'advanced_select',
+                'multiple' => true,
+                'custom_classes' 	        => 'gamipress-selector',
+                'attributes' 	    => array(
+                    'data-placeholder' => __( 'Choose role(s)', 'gamipress' ),
+                    'data-close-on-select' => 'false',
+                ),
+                'options_cb' => 'gamipress_options_cb_roles',
+                'hide_if' => array( 'bulk_revoke_requirements_all_users' => 'checked' ),
+                'classes_cb' => 'cmb_conditional_fields_classes_cb',
+            ),
+            'bulk_revoke_requirements_button' => array(
+                'label' => __( 'Award Requirements', 'gamipress' ),
                 'type' => 'button',
                 'button' => 'primary'
             ),
@@ -233,6 +340,18 @@ function gamipress_bulk_revokes_tool_meta_boxes( $meta_boxes ) {
                     'bulk_revoke_rank_roles',
                     'bulk_revoke_rank_button',
                 ),
+            ),
+            'bulk_revoke_requirement' => array(
+                'icon' => 'dashicons-editor-ol',
+                'title' => __( 'Requirements', 'gamipress' ),
+                'fields' => array(
+                    'bulk_revoke_requirements_type',
+                    'bulk_revoke_requirements',
+                    'bulk_revoke_requirements_all_users',
+                    'bulk_revoke_requirements_users',
+                    'bulk_revoke_requirements_roles',
+                    'bulk_revoke_requirements_button',
+                ),
             )
         ) )
     );
@@ -261,7 +380,7 @@ function gamipress_ajax_bulk_revokes_tool() {
     if( ! isset( $_POST['bulk_revoke'] ) || empty( $_POST['bulk_revoke'] ) )
         wp_send_json_error( __( 'You are not allowed to perform this action.', 'gamipress' ) );
 
-    $bulk_revoke = $_POST['bulk_revoke'];
+    $bulk_revoke = sanitize_text_field( $_POST['bulk_revoke'] );
     $loop = ( ! isset( $_POST['loop'] ) ? 0 : absint( $_POST['loop'] ) );
     $limit = 100;
     $offset = $limit * $loop;
@@ -334,6 +453,22 @@ function gamipress_ajax_bulk_revokes_tool() {
         if( ! $to_all_users ) {
             $specific_users = isset( $_POST['bulk_revoke_rank_users'] ) ? $_POST['bulk_revoke_rank_users'] : array();
             $specific_roles = isset( $_POST['bulk_revoke_rank_roles'] ) ? $_POST['bulk_revoke_rank_roles'] : array();
+        }
+
+    } else if( $bulk_revoke === 'requirements' ) {
+        // Check requirements parameters
+
+        $requirements = isset( $_POST['bulk_revoke_requirements'] ) ? $_POST['bulk_revoke_requirements'] : array();
+
+        if( empty( $requirements ) ) {
+            wp_send_json_error( __( 'Choose at least one requirement to be revoked.', 'gamipress' ) );
+        }
+
+        $to_all_users = isset( $_POST['bulk_revoke_requirements_all_users'] );
+
+        if( ! $to_all_users ) {
+            $specific_users = isset( $_POST['bulk_revoke_requirements_users'] ) ? $_POST['bulk_revoke_requirements_users'] : array();
+            $specific_roles = isset( $_POST['bulk_revoke_requirements_roles'] ) ? $_POST['bulk_revoke_requirements_roles'] : array();
         }
 
     }
@@ -434,7 +569,7 @@ function gamipress_ajax_bulk_revokes_tool() {
            gamipress_deduct_points_to_user( $user->ID, $user_points - $points_to_revoke, $points_type_to_revoke, array( 'admin_id' => get_current_user_id() ) );
 
             $register_movement = isset( $_POST['bulk_revoke_points_register_movement'] ) ? true : false;
-            $earnings_text = isset( $_POST['bulk_revoke_points_earnings_text'] ) ? sanitize_text_field( $_POST['bulk_revoke_points_earnings_text'] ) : '';
+            $earnings_text = isset( $_POST['bulk_revoke_points_earnings_text'] ) ? stripslashes( sanitize_text_field( $_POST['bulk_revoke_points_earnings_text'] ) ) : '';
 
             if( $register_movement ) {
 
@@ -452,7 +587,7 @@ function gamipress_ajax_bulk_revokes_tool() {
             }
 
         } else if( $bulk_revoke === 'achievements' ) {
-
+            
             // Revoke achievements
             foreach( $achievements as $achievement ) {
                 gamipress_revoke_achievement_to_user( absint( $achievement ), $user->ID );
@@ -467,13 +602,20 @@ function gamipress_ajax_bulk_revokes_tool() {
                 gamipress_revoke_rank_to_user( $user->ID, $rank_id, 0, array( 'admin_id' => get_current_user_id() ) );
             }
 
+        } else if( $bulk_revoke === 'requirements' ) {
+
+            // Revoke requirements
+            foreach( $requirements as $requirement ) {
+                gamipress_revoke_achievement_to_user( absint( $requirement ), $user->ID );
+            }
+
         }
 
     }
 
     if( $run_again ) {
 
-        $awarded_users = $limit * ( $loop + 1 );
+        $revoked_users = $limit * ( $loop + 1 );
 
         if( $to_all_users ) {
             // Get the users count
@@ -488,7 +630,7 @@ function gamipress_ajax_bulk_revokes_tool() {
             ) );
         }
 
-        $remaining_users = $users_count - $awarded_users;
+        $remaining_users = $users_count - $revoked_users;
 
         // Return a run again message (just when revoking to all users)
         wp_send_json_success( array(

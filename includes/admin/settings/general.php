@@ -24,18 +24,16 @@ function gamipress_settings_general_meta_boxes( $meta_boxes ) {
         'title' => gamipress_dashicon( 'admin-generic' ) . __( 'General Settings', 'gamipress' ),
         'fields' => apply_filters( 'gamipress_general_settings_fields', array(
             'minimum_role' => array(
-                'name' => __( 'Minimum role to administer GamiPress', 'gamipress' ),
-                'desc' => __( 'Minimum role a user needs to access to GamiPress management areas.', 'gamipress' ),
+                'name' => __( 'Minimum Access Role', 'gamipress' ),
+                'tooltip'   => __( 'Minimum role a user needs to access to GamiPress management areas.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'select',
-                'options' => array(
-                    'manage_options' => __( 'Administrator', 'gamipress' ),
-                    'delete_others_posts' => __( 'Editor', 'gamipress' ),
-                    'publish_posts' => __( 'Author', 'gamipress' ),
-                ),
+                'options' => gamipress_get_allowed_manager_capabilities(),
             ),
             'points_image_size' => array(
                 'name' => __( 'Points Image Size', 'gamipress' ),
-                'desc' => __( 'Maximum dimensions for the points featured image.', 'gamipress' ),
+                'tooltip'   => __( 'Maximum dimensions for the points featured image.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'size',
                 'default' => array(
                     'width' => 50,
@@ -44,70 +42,52 @@ function gamipress_settings_general_meta_boxes( $meta_boxes ) {
             ),
             'achievement_image_size' => array(
                 'name' => __( 'Achievement Image Size', 'gamipress' ),
-                'desc' => __( 'Maximum dimensions for the achievements featured image.', 'gamipress' ),
+                'tooltip'   => __( 'Maximum dimensions for the achievements featured image.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'size',
             ),
             'rank_image_size' => array(
                 'name' => __( 'Rank Image Size', 'gamipress' ),
-                'desc' => __( 'Maximum dimensions for ranks featured image.', 'gamipress' ),
+                'tooltip'   => __( 'Maximum dimensions for ranks featured image.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'size',
             ),
-            'disable_admin_bar_menu' => array(
-                'name' => __( 'Disable Top Bar Menu', 'gamipress' ),
-                'desc' => __( 'Check this option to disable the GamiPress top bar menu.', 'gamipress' ),
+            'admin_bar' => array(
+                'name' => __( 'Enable Admin Bar Menu', 'gamipress' ),
+                'tooltip'   => __( 'Enable the GamiPress admin bar menu.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch',
             ),
             'disable_shortcodes_editor' => array(
                 'name' => __( 'Disable Shortcodes Editor', 'gamipress' ),
-                'desc' => __( 'Check this option to disable the shortcodes editor.', 'gamipress' ) . '<br>'
-                . '<small>' . __( 'Check this option if you are experiencing black screens in your theme settings or in your page builder forms.', 'gamipress' ) . '</small>',
+                'tooltip'   => __( 'Disable the GamiPress shortcodes editor.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch',
             ),
+        ) )
+    );
+
+    $meta_boxes['general-advanced-settings'] = array(
+        'title' => gamipress_dashicon( 'admin-settings' ) . __( 'Advanced Settings', 'gamipress' ),
+        'fields' => apply_filters( 'gamipress_general_advanced_settings_fields', array(
             'debug_mode' => array(
                 'name' => __( 'Debug Mode', 'gamipress' ),
-                'desc' => __( 'Check this option to enable the debug mode.', 'gamipress' ),
+                'tooltip'   => __( 'Enable the GamiPress debug mode.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'checkbox',
                 'classes' => 'gamipress-switch',
             ),
-        ) )
-    );
-
-    $automatic_updates_plugins = array();
-
-    /**
-     * Hook to register a plugin on GamiPress automatic updates feature
-     *
-     * @since  1.1.4
-     *
-     * @param array $automatic_updates_plugins Registered plugins for automatic updates
-     */
-    $automatic_updates_plugins = apply_filters( 'gamipress_automatic_updates_plugins', $automatic_updates_plugins );
-
-    $meta_boxes['automatic-updates-settings'] = array(
-        'title' => gamipress_dashicon( 'update' ) . __( 'Automatic Updates', 'gamipress' ),
-        'fields' => apply_filters( 'gamipress_general_settings_fields', array(
-            'automatic_updates' => array(
-                'name' => __( 'Automatic Updates', 'gamipress' ),
-                'desc' => __( 'Check this option to automatically get the latest features, bugfixes and security updates as they are released.', 'gamipress' ),
-                'type' => 'checkbox',
-                'classes' => 'gamipress-switch',
-            ),
-            'automatic_updates_plugins' => array(
-                'name' => __( 'Plugins', 'gamipress' ),
-                'desc' => __( 'Check GamiPress add-ons you want to automatically update.', 'gamipress' ),
-                'type' => 'multicheck',
-                'classes' => 'gamipress-switch',
-                'options' => $automatic_updates_plugins
+            'clear_cache' => array(
+                'name' => __( 'Clear Cache', 'gamipress' ),
+                'tooltip'   => __( 'Clear the GamiPress internal cache.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
+                'type' => 'html',
+                'content_cb' => 'gamipress_clear_cache_content_cb',
             ),
         ) )
     );
-
-    // if not plugins for automatic updates, then remove field
-    if( empty( $automatic_updates_plugins ) ) {
-        unset( $meta_boxes['automatic-updates-settings']['fields']['automatic_updates_plugins'] );
-    }
 
     return $meta_boxes;
 
@@ -138,3 +118,68 @@ function gamipress_register_image_sizes() {
 
 }
 add_action( 'init', 'gamipress_register_image_sizes' );
+
+/**
+ * Get capability required for GamiPress administration.
+ *
+ * @since  1.0.0
+ *
+ * @return string User capability.
+ */
+function gamipress_get_manager_capability() {
+
+    $minimum_role = gamipress_get_option( 'minimum_role', 'manage_options' );    
+    $allowed_capabilities = array_keys( gamipress_get_allowed_manager_capabilities() );
+    
+    // Do not allow to bypass subscribers capability in any way
+    $excluded_capabilities = array( 'read' );
+
+    // Check if capability is allowed
+    if ( ! in_array( $minimum_role, $allowed_capabilities ) || in_array( $minimum_role, $excluded_capabilities ) ) {
+        // If not allowed, manually update the settings
+        $update_capability = get_option( 'gamipress_settings' );
+        $update_capability['minimum_role'] = 'manage_options';
+        update_option( 'gamipress_settings',  $update_capability );
+
+        // Set minimum role to manage_options
+        $minimum_role = 'manage_options';
+        
+    }
+    
+    return $minimum_role;
+
+}
+
+/**
+ * Allowed capabilities
+ *
+ * @since 6.0.0
+ *
+ * @return array
+ */
+function gamipress_get_allowed_manager_capabilities() {
+
+    if ( did_action( 'init' ) ) {
+        $allowed_capabilities = array(
+            'manage_options' => __( 'Administrator', 'gamipress' ),
+            'delete_others_posts' => __( 'Editor', 'gamipress' ),
+            'publish_posts' => __( 'Author', 'gamipress' ), 
+        );
+    } else {
+        $allowed_capabilities = array(
+            'manage_options' => 'manage_options',
+            'delete_others_posts' => 'delete_others_posts',
+            'publish_posts' => 'publish_posts', 
+        );
+    }
+    
+    return apply_filters( 'gamipress_allowed_manager_capabilities', $allowed_capabilities );
+}
+
+function gamipress_clear_cache_content_cb( $field_args, $field ) {
+    $url = admin_url( 'admin.php?page=gamipress&gamipress-action=clear_cache' );
+    $nonce_url = wp_nonce_url( $url, 'clear_cache' );
+    ?>
+    <a href="<?php echo esc_attr( $nonce_url ); ?>" class="button button-primary"><?php _e( 'Clear cache now!', 'gamipress' ) ?></a>
+    <?php
+}

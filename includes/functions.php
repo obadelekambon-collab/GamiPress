@@ -241,8 +241,9 @@ function gamipress_get_users_count( $query_args = array() ) {
  */
 function gamipress_get_user_meta( $user_id, $meta_key = '', $single = true ) {
 
-    if( gamipress_is_network_wide_active() ) {
-        return get_user_option( $meta_key, $user_id );
+    if( is_multisite() ) {
+        $global = gamipress_is_network_wide_active();
+        return gamipress_get_user_option( $meta_key, $user_id, $global );
     } else {
         return get_user_meta( $user_id, $meta_key, $single );
     }
@@ -263,8 +264,9 @@ function gamipress_get_user_meta( $user_id, $meta_key = '', $single = true ) {
  */
 function gamipress_update_user_meta( $user_id, $meta_key, $meta_value, $prev_value = '' ) {
 
-    if( gamipress_is_network_wide_active() ) {
-        return update_user_option( $user_id, $meta_key, $meta_value, true );
+    if( is_multisite() ) {
+        $global = gamipress_is_network_wide_active();
+        return update_user_option( $user_id, $meta_key, $meta_value, $global );
     } else {
         return update_user_meta( $user_id, $meta_key, $meta_value, $prev_value );
     }
@@ -284,12 +286,66 @@ function gamipress_update_user_meta( $user_id, $meta_key, $meta_value, $prev_val
  */
 function gamipress_delete_user_meta( $user_id, $meta_key, $meta_value = '' ) {
 
-    if( gamipress_is_network_wide_active() ) {
-        return delete_user_option( $user_id, $meta_key, true );
+    if( is_multisite() ) {
+        $global = gamipress_is_network_wide_active();
+        return delete_user_option( $user_id, $meta_key, $global );
     } else {
         return delete_user_meta( $user_id, $meta_key, $meta_value );
     }
 
+}
+
+/**
+ * Retrieves user option that can be either per Site or per Network.
+ *
+ * @since 2.0.0
+ *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
+ * @param string $option        User option name.
+ * @param int    $user_id       Optional. User ID.
+ * @param bool   $global        Optional. Whether option name is global or blog specific. Default false (blog specific).
+ *
+ * @return mixed User option value on success, false on failure.
+ */
+function gamipress_get_user_option( $option, $user_id = 0, $global = false ) {
+    global $wpdb;
+
+    if ( empty( $user_id ) ) {
+        return false;
+    }
+
+    $user = get_userdata( $user_id );
+    if ( ! $user ) {
+        return false;
+    }
+
+    $result = false;
+
+    if( $global ) {
+        if ( $user->has_prop( $option ) ) { // User-specific and cross-blog.
+            $result = $user->get( $option );
+        }
+    } else {
+        $prefix = $wpdb->get_blog_prefix();
+
+        if ( $user->has_prop( $prefix . $option ) ) { // Blog-specific.
+            $result = $user->get( $prefix . $option );
+        }
+    }
+
+    /**
+     * Filters a specific user option value.
+     *
+     * The dynamic portion of the hook name, `$option`, refers to the user option name.
+     *
+     * @since 2.5.0
+     *
+     * @param mixed   $result Value for the user's option.
+     * @param string  $option Name of the option being retrieved.
+     * @param WP_User $user   WP_User object of the user whose option is being retrieved.
+     */
+    return apply_filters( "get_user_option_{$option}", $result, $option, $user );
 }
 
 /**
@@ -546,6 +602,15 @@ function gamipress_post_exists( $post_id  ) {
     if( $post_id === 0 )
         return false;
 
+    $blog_id = get_current_blog_id();
+
+    $cache = gamipress_get_cache( 'posts_exists_' . $blog_id, array(), false );
+
+    // If result already cached, return it
+    if( isset( $cache[$post_id] ) ) {
+        return $cache[$post_id];
+    }
+
     global $wpdb;
 
     // GamiPress post are stored on main site, so if we are not on main site, then we need to get their fields from global table
@@ -555,6 +620,11 @@ function gamipress_post_exists( $post_id  ) {
         "SELECT ID FROM {$posts} WHERE ID = %d",
         $post_id
     ) );
+
+    // Cache function result
+    $cache[$post_id] = absint( $found ) === $post_id;
+
+    gamipress_set_cache( 'posts_exists_' . $blog_id, $cache );
 
     return absint( $found ) === $post_id;
 }
@@ -902,3 +972,142 @@ function gamipress_get_alignment_options() {
 
 }
 
+/**
+ * Sanitize achievement types for shortcodes
+ *
+ * @since 6.0.0
+ *
+ * @param array $achievement_types
+ *
+ * @return array
+ */
+function gamipress_sanitize_achievement_types_slugs_array( $achievement_types ) {
+    
+    $sanitize_achievement_types = array();
+    
+    foreach ( $achievement_types as $index => $achievement_type ){
+        
+        if ( !in_array( $achievement_type, gamipress_get_achievement_types_slugs(), true ) ){      
+            unset( $achievement_types[$index] );
+        }
+    }
+    $sanitize_achievement_types = array_merge( $sanitize_achievement_types, $achievement_types );
+
+    return $sanitize_achievement_types;
+    
+}
+
+/**
+ * Sanitize rank types for shortcodes
+ *
+ * @since 6.0.0
+ *
+ * @param array $rank_types
+ *
+ * @return array
+ */
+function gamipress_sanitize_rank_types_slugs_array( $rank_types ) {
+    
+    $sanitize_rank_types = array();
+    
+    foreach ( $rank_types as $index => $rank_type ){
+        
+        if ( !in_array( $rank_type, gamipress_get_rank_types_slugs(), true ) ){      
+            unset( $rank_types[$index] );
+        }
+    }
+    $sanitize_rank_types = array_merge( $sanitize_rank_types, $rank_types );
+
+    return $sanitize_rank_types;
+    
+}
+
+/**
+ * Sanitize point types for shortcodes
+ *
+ * @since 6.0.0
+ *
+ * @param array $point_types
+ *
+ * @return array
+ */
+function gamipress_sanitize_point_types_slugs_array( $point_types ) {
+    
+    $sanitize_point_types = array();
+   
+    foreach ( $point_types as $index => $point_type ){
+        
+        if ( !in_array( $point_type, gamipress_get_points_types_slugs(), true ) ){      
+            unset( $point_types[$index] );
+        }
+    }
+    $sanitize_point_types = array_merge( $sanitize_point_types, $point_types );
+
+    return $sanitize_point_types;
+    
+}
+
+/**
+ * Registered title sizes for shortcodes
+ *
+ * @since 6.0.0
+ *
+ * @param array $point_types
+ *
+ * @return array
+ */
+function gamipress_title_size_options() {
+
+    $options = array(
+        'h1'    => __( 'Heading 1', 'gamipress' ),
+        'h2'    => __( 'Heading 2', 'gamipress' ),
+        'h3'    => __( 'Heading 3', 'gamipress' ),
+        'h4'    => __( 'Heading 4', 'gamipress' ),
+        'h5'    => __( 'Heading 5', 'gamipress' ),
+        'h6'    => __( 'Heading 6', 'gamipress' ),
+        'p'     => __( 'Paragraph', 'gamipress' ),
+    );
+
+    return apply_filters( 'gamipress_title_size_options', $options );
+
+}
+
+/**
+ * Sanitize title size for shortcodes
+ *
+ * @since 6.0.0
+ *
+ * @param array $point_types
+ *
+ * @return array
+ */
+function gamipress_sanitize_title_size_option( $option ) {
+
+    $options = gamipress_title_size_options();
+
+    if( ! isset( $options[$option] ) ) {
+        return 'h2';
+    }
+
+    return $option;
+
+}
+
+/**
+ * Safely unserialize data without allowing PHP object instantiation.
+ *
+ * @since 8.2.9
+ *
+ * @param mixed $data Data that might be serialized.
+ *
+ * @return mixed Unserialized data (with objects disallowed) or the original value.
+ */
+function gamipress_maybe_unserialize( $data ) {
+
+    if ( is_serialized( $data ) ) {
+        return @unserialize( trim( $data ), array( 'allowed_classes' => false ) );
+    }
+
+    return $data;
+
+}

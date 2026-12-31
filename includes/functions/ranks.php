@@ -19,11 +19,14 @@ if( !defined( 'ABSPATH' ) ) exit;
  */
 function gamipress_is_rank( $post = null ) {
 
-    // Assume we are working with a rank object
     $return = true;
 
     if( gettype($post) === 'string' ) {
-        $post_type = $post;
+        if( is_numeric($post) ) {
+            $post_type = gamipress_get_post_type( $post );
+        } else {
+            $post_type = $post;
+        }
     } else {
         $post_type = gamipress_get_post_type( $post );
     }
@@ -46,11 +49,6 @@ function gamipress_is_rank( $post = null ) {
  * @return array Array of ranks as WP_Post
  */
 function gamipress_get_ranks( $args = array() ) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_ranks_old( $args );
-    }
 
     // Setup our defaults
     $defaults = array(
@@ -118,9 +116,10 @@ function gamipress_get_user_rank_id( $user_id = null, $rank_type = '' ) {
         $meta = "_gamipress_{$rank_type}_rank";
     }
 
-    $current_rank_id = gamipress_get_user_meta( $user_id, $meta );
+    $current_rank_id = absint( gamipress_get_user_meta( $user_id, $meta ) );
+    $is_rank = $current_rank_id > 0 ? gamipress_is_rank( $current_rank_id ) : false;
 
-    if( ! $current_rank_id ) {
+    if( ! $is_rank ) {
 
         $posts  = GamiPress()->db->posts;
 
@@ -138,7 +137,7 @@ function gamipress_get_user_rank_id( $user_id = null, $rank_type = '' ) {
 
     }
 
-    return apply_filters( 'gamipress_get_user_rank_id', absint( $current_rank_id ), $user_id );
+    return apply_filters( 'gamipress_get_user_rank_id', $current_rank_id, $user_id );
 
 }
 
@@ -689,7 +688,7 @@ function gamipress_update_user_rank( $user_id = 0, $rank_id = 0, $admin_id = 0, 
         foreach ( gamipress_get_rank_based_achievements() as $achievement ) {
             gamipress_maybe_award_achievement_to_user( $achievement->ID, $user_id );
         }
-
+        
         return $new_rank;
     }
 
@@ -745,12 +744,12 @@ function gamipress_log_user_rank( $user_id, $new_rank, $old_rank, $admin_id = 0,
         $type = 'rank_award';
         $access = 'private';
 
-        $log_meta['pattern'] = gamipress_get_option( 'rank_awarded_log_pattern', __( '{admin} ranked {user} to {rank_type} {rank}', 'gamipress' ) );
+        $log_meta['pattern'] = apply_filters( 'gamipress_rank_awarded_log_pattern', __( '{admin} ranked {user} to {rank_type} {rank}', 'gamipress' ) );
         $log_meta['admin_id'] = $admin_id;
         $trigger = 'gamipress_award_rank';
     } else {
         $type = 'rank_earn';
-        $log_meta['pattern'] = gamipress_get_option( 'rank_earned_log_pattern', __( '{user} ranked to {rank_type} {rank}', 'gamipress' ) );
+        $log_meta['pattern'] = apply_filters( 'gamipress_rank_earned_log_pattern', __( '{user} ranked to {rank_type} {rank}', 'gamipress' ) );
 
         if( $achievement_id ) {
             $log_meta['achievement_id'] = $achievement_id;
@@ -778,11 +777,6 @@ add_action( 'gamipress_update_user_rank', 'gamipress_log_user_rank', 10, 5 );
  * @return object|bool                      The post object of the rank, or false if none
  */
 function gamipress_get_rank_requirement_rank( $rank_requirement_id = 0 ) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        return gamipress_get_rank_requirement_rank_old( $rank_requirement_id );
-    }
 
     // Grab the current post ID if no rank requirement ID was specified
     if ( ! $rank_requirement_id ) {
@@ -839,12 +833,6 @@ function gamipress_get_rank_earned_time( $user_id = 0, $rank_type = '' ) {
  */
 function gamipress_get_rank_requirements( $rank_id = 0, $post_status = 'publish' ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.5.1' ) ) {
-        // gamipress_get_assigned_requirements() has backward compatibility and merge new and old results
-        return gamipress_get_assigned_requirements( $rank_id, 'rank-requirement', $post_status );
-    }
-
     // Grab the current post ID if no rank_id was specified
     if ( ! $rank_id ) {
         global $post;
@@ -898,14 +886,14 @@ function gamipress_get_rank_requirements( $rank_id = 0, $post_status = 'publish'
 function gamipress_get_rank_post_thumbnail( $post_id = 0, $image_size = 'gamipress-rank', $class = 'gamipress-rank-thumbnail' ) {
 
     // Get our rank thumbnail
-    $image = get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
+    $image = gamipress_get_the_post_thumbnail( $post_id, $image_size, array( 'class' => $class ) );
 
     // If we don't have an image...
     if ( ! $image ) {
 
         // Grab our rank type's post thumbnail
         $rank = get_page_by_path( gamipress_get_post_type( $post_id ), OBJECT, 'rank-type' );
-        $image = is_object( $rank ) ? get_the_post_thumbnail( $rank->ID, $image_size, array( 'class' => $class ) ) : false;
+        $image = is_object( $rank ) ? gamipress_get_the_post_thumbnail( $rank->ID, $image_size, array( 'class' => $class ) ) : false;
 
         // If we still have no image
         if ( ! $image ) {
@@ -970,12 +958,16 @@ function gamipress_get_rank_earners( $rank_id = 0, $args = array() ) {
         $meta = "_gamipress_{$rank_type}_rank";
     }
 
+    if ( is_multisite() && ! gamipress_is_network_wide_active() ) {
+        $meta = $wpdb->get_blog_prefix() . $meta;
+    }
+
     // Setup vars
-    $from = "{$wpdb->usermeta} AS u ";
+    $from = "{$wpdb->usermeta} AS u RIGHT JOIN {$wpdb->users} AS usr ON (usr.ID = u.user_id)";
     $where = "u.meta_key = '{$meta}' AND u.meta_value = '{$rank_id}' ";
 
     // On multisite, get earners only of the current site
-    if( gamipress_is_network_wide_active() ) {
+    if( is_multisite() && ! gamipress_is_network_wide_active() ) {        
         $from .= "RIGHT JOIN {$wpdb->usermeta} AS umcap ON ( 
         umcap.user_id = u.user_id 
         AND umcap.meta_key = '" . $wpdb->get_blog_prefix( gamipress_get_original_site_id() ) . "capabilities' 
@@ -1020,15 +1012,25 @@ function gamipress_get_rank_earners( $rank_id = 0, $args = array() ) {
 
     $args = wp_parse_args( $args, $defaults );
 
-    // Setup limit
-    if( $args['limit'] > 0 ) {
-        $limit = '0, ' . $args['limit'];
-    }
+    // Sanitization
+    $args['limit'] = (int) $args['limit'];
+    $args['order'] = gamipress_validate_from_array( strtoupper( $args['order'] ), array( 'ASC', 'DESC' ), 'DESC' );
 
-    // Setup order by
-    if( ! empty( $args['orderby'] ) ) {
+    // Setup FROM
+    if( ! empty( $args['from'] ) )
+        $from .= $args['from'];
+
+    // Setup WHERE
+    if( ! empty( $args['where'] ) )
+        $where .= $args['where'];
+
+    // Setup LIMIT
+    if( $args['limit'] > 0 )
+        $limit = '0, ' . $args['limit'];
+
+    // Setup ORDER BY
+    if( ! empty( $args['orderby'] ) )
         $order_by = $args['orderby'] . ' ' .  $args['order'];
-    }
 
     $earners = $wpdb->get_col(
         "SELECT u.user_id
@@ -1050,7 +1052,7 @@ function gamipress_get_rank_earners( $rank_id = 0, $args = array() ) {
 
         $earned_users[] = new WP_User( $earner_id );
     }
-
+    
     return $earned_users;
 
 }

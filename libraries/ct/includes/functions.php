@@ -119,38 +119,241 @@ function ct_get_table_object( $name ) {
 function ct_get_table_labels( $ct_table ) {
 
     $default_labels = array(
-        'name' => __('%1$s', 'ct'),
-        'singular_name' => __('%1$s', 'ct'),
-        'plural_name' => __('%2$s', 'ct'),
-        'add_new' => __('Add New', 'ct'),
-        'add_new_item' => __('Add New %1$s', 'ct'),
-        'edit_item' => __('Edit %1$s', 'ct'),
-        'new_item' => __('New %1$s', 'ct'),
-        'view_item' => __('View %1$s', 'ct'),
-        'view_items' => __('View %2$s', 'ct'),
-        'search_items' => __( 'Search %2$s', 'ct' ),
-        'not_found' => __( 'No %2$s found.', 'ct' ),
-        'not_found_in_trash' => __( 'No %2$s found in Trash.', 'ct' ),
-        'parent_item_colon' => __( 'Parent %1$s:', 'ct' ),
-        'all_items' => __( 'All %2$s', 'ct' ),
-        'archives' => __( '%1$s Archives', 'ct' ),
-        'attributes' => __( '%1$s Attributes', 'ct' ),
-        'insert_into_item' => __( 'Insert into %1$s', 'ct' ),
-        'uploaded_to_this_item' => __( 'Uploaded to this post', 'ct' ),
-        'featured_image' => __( 'Featured Image', 'ct' ),
-        'set_featured_image' => __( 'Set featured image', 'ct' ),
-        'remove_featured_image' => __( 'Remove featured image', 'ct' ),
-        'use_featured_image' => __( 'Use as featured image', 'ct' ),
-        'filter_items_list' => __( 'Filter posts list', 'ct' ),
-        'items_list_navigation' => __( '%2$s list navigation', 'ct' ),
-        'items_list' => __( '%2$s list', 'ct' ),
+        // translators: %1$s: Singular
+        'name' => '%1$s',
+        // translators: %1$s: Singular
+        'singular_name' => '%1$s',
+        // translators: %2$s: Plural
+        'plural_name' => '%2$s',
+        'add_new' => 'Add New',
+        // translators: %1$s: Singular
+        'add_new_item' => 'Add New %1$s',
+        // translators: %1$s: Singular
+        'edit_item' => 'Edit %1$s',
+        // translators: %1$s: Singular
+        'new_item' => 'New %1$s',
+        // translators: %1$s: Singular
+        'view_item' => 'View %1$s',
+        // translators: %2$s: Plural
+        'view_items' => 'View %2$s',
+        // translators: %2$s: Plural
+        'search_items' => 'Search %2$s',
+        // translators: %2$s: Plural
+        'not_found' => 'No %2$s found.',
+        // translators: %2$s: Plural
+        'not_found_in_trash' => 'No %2$s found in Trash.',
+        // translators: %1$s: Singular
+        'parent_item_colon' => 'Parent %1$s:',
+        // translators: %2$s: Plural
+        'all_items' => 'All %2$s',
+        // translators: %1$s: Singular
+        'archives' => '%1$s Archives',
+        // translators: %1$s: Singular
+        'attributes' => '%1$s Attributes',
+        // translators: %1$s: Singular
+        'insert_into_item' => 'Insert into %1$s',
+        // translators: %1$s: Singular
+        'uploaded_to_this_item' => 'Uploaded to this %1$s',
+        'featured_image' => 'Featured Image',
+        'set_featured_image' => 'Set featured image',
+        'remove_featured_image' => 'Remove featured image',
+        'use_featured_image' => 'Use as featured image',
+        // translators: %2$s: Plural
+        'filter_items_list' => 'Filter %2$s list',
+        // translators: %2$s: Plural
+        'items_list_navigation' => '%2$s list navigation',
+        // translators: %2$s: Plural
+        'items_list' => '%2$s list',
+
+        // -- COMMON --
+
+        'add' => 'Add',
+        'edit' => 'Edit',
+        'update' => 'Update',
+        'save' => 'Save',
+        'save_changes' => 'Save Changes',
+        'delete_permanently' => 'Delete Permanently',
+        'undo' => 'Undo',
+        'all' => 'All',
+        /* translators: This is a comma-separated list of very common words that should be excluded from a search,
+         * like a, an, and the. These are usually called "stopwords". You should not simply translate these individual
+         * words into your language. Instead, look for and provide commonly accepted stopwords in your language.
+         */
+        'stopwords' => 'about,an,are,as,at,be,by,com,for,from,how,in,is,it,of,on,or,that,the,this,to,was,what,when,where,who,will,with,www',
+        'meta_name' => 'Name',
+        'meta_value' => 'Value',
+        'add_meta' => 'Add Custom Field',
+        'add_meta_title' => 'Add New Custom Field:',
+        'add_meta_select' => '&mdash; Select &mdash;',
+        'add_meta_enter_new' => 'Enter New',
+        'add_meta_cancel' => 'Cancel',
+
+        // -- VIEWS --
+
+        // translators: %2$s: Plural
+        'list_page_title' => '%2$s',
+        // translators: %2$s: Plural
+        'list_menu_title' => 'All %2$s',
+        'list_columns' => 'Columns',
+        'list_items_per_page' => 'Number of items per page:',
+        'list_pagination' => 'Pagination',
+        'list_show_more_details' => 'Show more details',
+        'add_page_title' => 'Add New',
+        'add_menu_title' => 'Add New',
+        // translators: %1$s: Singular
+        'edit_page_title' => 'Edit %1$s',
+        // translators: %1$s: Singular
+        'edit_menu_title' => 'Edit %1$s',
+        'edit_screen_elements' => 'Screen elements',
+        'edit_screen_elements_1' => 'Some screen elements can be shown or hidden by using the checkboxes.',
+        'edit_screen_elements_2' => 'Expand or collapse the elements by clicking on their headings, and arrange them by dragging their headings or by clicking on the up and down arrows.',
+        'edit_layout' => 'Layout',
+
+
+        // -- MESSAGES --
+
+        'action_not_allowed' => 'Sorry, you are not allowed to perform this action.',
+        'invalid_object_type' => 'Invalid object type.',
+        'invalid_object_id' => 'Invalid object ID.',
+        'invalid_ct_table' => 'Invalid CT Table object.',
+        'could_not_update_object' => 'Could not update object in the database.',
+        'could_not_create_draft' => 'Unable to create the draft item.',
+        // translators: %2$s: Plural
+        'add_item_not_allowed' => 'Sorry, you are not allowed to add new %2$s.',
+        // translators: %1$s: Singular
+        'edit_item_not_allowed' => 'Sorry, you are not allowed to edit this %1$s.',
+        // translators: %2$s: Plural
+        'edit_items_not_allowed' => 'Sorry, you are not allowed to edit %2$s.',
+        // translators: %1$s: Singular
+        'edit_item_deleted' => 'You attempted to edit a %1$s that doesn&#8217;t exist. Perhaps it was deleted?',
+        // translators: %1$s: Singular
+        'delete_item_not_allowed' => 'Sorry, you are not allowed to delete this %1$s.',
+        // translators: %2$s: Plural
+        'delete_items_not_allowed' => 'Sorry, you are not allowed to delete %2$s.',
+        // translators: %s: Singular
+        'delete_item_confirm' => "Are you sure you want to delete this %s?\\n\\nClick \\'Cancel\\' to go back, \\'OK\\' to confirm the delete.",
+
+        // -- TEXTS --
+
+        // translators: %s: Singular %d: ID
+        'select_item' => 'Select %1$s #%2$d',
+        // translators: %s: Singular %d: ID
+        'item_locked' => '&#8220;%1$s #%2$d&#8221; is locked',
+
+        // -- ERROR --
+
+        // translators: %1$s: Singular
+        'insert_error' => 'Could not insert %1$s into the database',
+        // translators: %s: Singular
+        'update_error' => '%s could not be updated.',
+        // translators: %s: Singular
+        'update_success' => '%s updated successfully.',
+        // translators: %1$s: Singular
+        'delete_error' => 'The %1$s cannot be deleted.',
+
+        // -- REST API --
+
+        'rest_id_desc' => 'Unique identifier for the object.',
+        'rest_offset_desc' => 'Offset the result set by a specific number of items.',
+        'rest_order_desc' => 'Order sort attribute ascending or descending.',
+        'rest_orderby_desc' => 'Sort collection by object attribute.',
+        'rest_force_desc' => 'Whether to bypass trash and force deletion.',
+
+        'rest_meta_database_error' => 'Could not update meta value in database.',
+        'rest_no_search_term_defined' => 'You need to define a search term to order by relevance.',
+        'rest_orderby_include_missing_include' => 'You need to define an include parameter to order by include.',
+        'rest_item_invalid_page_number' => 'The page number requested is larger than the number of pages available.',
+        'rest_item_invalid_id' => 'Invalid item ID.',
+        'rest_forbidden_context' => 'Sorry, you are not allowed to edit this item.',
+        'rest_item_exists' => 'Cannot create existing item.',
+        'rest_cannot_create' => 'Sorry, you are not allowed to create items as this user.',
+        'rest_cannot_edit' => 'Sorry, you are not allowed to edit this item.',
+        'rest_cannot_delete' => 'Sorry, you are not allowed to delete this item.',
+        'rest_user_cannot_delete' => 'Sorry, you are not allowed to delete this item.',
+        'rest_already_trashed' => 'The item has already been deleted.',
+
     );
+
+    // Use this hook to override default labels in your plugin with the plugin text domain
+    $default_labels = apply_filters( 'ct_default_table_labels', $default_labels );
 
     foreach( $default_labels as $label => $pattern ) {
         $default_labels[$label] = sprintf( $pattern, $ct_table->singular, $ct_table->plural );
     }
 
+    // Labels with replacements
+    $parametrized_labels = array(
+        // translators: %s: count
+        'edit_columns_singular' => '%s column',
+        // translators: %s: count
+        'edit_columns_plural' => '%s columns',
+
+        // translators: %s: field name
+        'list_edit_field' => 'Edit &#8220;%s&#8221;',
+
+        /* translators: %s: custom field key */
+        'rest_cannot_update_meta' => 'Sorry, you are not allowed to edit the %s custom field.',
+        /* translators: %s: force=true */
+        'rest_trash_not_supported' => "The item does not support trashing. Set '%s' to delete.",
+
+        // translators: %s: count
+        'bulk_added_singular' => '%s item added.',
+        // translators: %s: count
+        'bulk_added_plural' => '%s items added.',
+        // translators: %s: count
+        'bulk_updated_singular' => '%s item updated.',
+        // translators: %s: count
+        'bulk_updated_plural' => '%s items updated.',
+        // translators: %s: count
+        'bulk_locked_singular' => '%s item not updated, somebody is editing it.',
+        // translators: %s: count
+        'bulk_locked_plural' => '%s items not updated, somebody is editing them.',
+        // translators: %s: count
+        'bulk_deleted_singular' => '%s item permanently deleted.',
+        // translators: %s: count
+        'bulk_deleted_plural' => '%s items permanently deleted.',
+        // translators: %s: count
+        'bulk_trashed_singular' => '%s item moved to the Trash.',
+        // translators: %s: count
+        'bulk_trashed_plural' => '%s items moved to the Trash.',
+        // translators: %s: count
+        'bulk_untrashed_singular' => '%s item restored from the Trash.',
+        // translators: %s: count
+        'bulk_untrashed_plural' => '%s items restored from the Trash.',
+    );
+
+    // Use this hook to override parametrized labels in your plugin with the plugin text domain
+    $parametrized_labels = apply_filters( 'ct_parametrized_table_labels', $parametrized_labels );
+
+    $default_labels = array_merge( $default_labels, $parametrized_labels );
+
     return (object) $default_labels;
+
+}
+
+/**
+ * Get a table label if exists
+ *
+ * @since 1.0.0
+ *
+ * @param string $name
+ * @param string $label
+ *
+ * @return string
+ */
+function ct_get_table_label( $name, $label ) {
+
+    global $ct_registered_tables;
+
+    if( isset( $ct_registered_tables[$name] ) ) {
+
+        if( property_exists( $ct_registered_tables[$name]->labels, $label ) ) {
+            return $ct_registered_tables[$name]->labels->$label;
+        }
+
+    }
+
+    return '';
 
 }
 
@@ -300,7 +503,7 @@ function ct_get_table_capabilities( $args ) {
 
     // Remember meta capabilities for future reference.
     if ( $args->map_meta_cap ) {
-        _ct_meta_capabilities( $capabilities );
+        ct_meta_capabilities( $capabilities );
     }
 
     // Shortcut to override all capabilities by a specific capability
@@ -323,7 +526,7 @@ function ct_get_table_capabilities( $args ) {
  *
  * @param array $capabilities Post type meta capabilities.
  */
-function _ct_meta_capabilities( $capabilities = null ) {
+function ct_meta_capabilities( $capabilities = null ) {
     global $ct_meta_caps;
 
     foreach ( $capabilities as $core => $custom ) {
@@ -475,7 +678,7 @@ function ct_update_object( $object_data = array(), $wp_error = false ) {
 
     if ( is_null( $object ) ) {
         if ( $wp_error )
-            return new WP_Error( 'invalid_object', __( 'Invalid object ID.' ) );
+            return new WP_Error( 'invalid_object', ct_get_table_label( $ct_table->name, 'invalid_object_id' ) );
         return 0;
     }
 
@@ -507,7 +710,7 @@ function ct_insert_object( $object_data, $wp_error = false ) {
     global $wpdb, $ct_table;
 
     if( ! is_a( $ct_table, 'CT_Table' ) ) {
-        return new WP_Error( 'invalid_ct_table', __( 'Invalid CT Table object.' ) );
+        return new WP_Error( 'invalid_ct_table', ct_get_table_label( $ct_table->name, 'invalid_ct_table' ) );
     }
 
     /**
@@ -540,7 +743,7 @@ function ct_insert_object( $object_data, $wp_error = false ) {
         if ( is_null( $original_object_data ) ) {
 
             if ( $wp_error ) {
-                return new WP_Error( 'invalid_object', __( 'Invalid object ID.' ) );
+                return new WP_Error( 'invalid_object', ct_get_table_label( $ct_table->name, 'invalid_object_id' ) );
             }
 
             return 0;
@@ -571,11 +774,11 @@ function ct_insert_object( $object_data, $wp_error = false ) {
          * @param int   $object_id  Object ID.
          * @param array $data       Array of unslashed object data.
          */
-        do_action( 'pre_object_update', $object_id, $object_data );
+        do_action( 'ct_pre_object_update', $object_id, $object_data );
 
         if ( false === $ct_table->db->update( $object_data, $where ) ) {
             if ( $wp_error ) {
-                return new WP_Error('db_update_error', __('Could not update object in the database'), $wpdb->last_error);
+                return new WP_Error('db_update_error', ct_get_table_label( $ct_table->name, 'could_not_update_object' ), $wpdb->last_error);
             } else {
                 return 0;
             }
@@ -596,7 +799,7 @@ function ct_insert_object( $object_data, $wp_error = false ) {
         if ( false === $wpdb->insert( $ct_table->db->table_name, $object_data ) ) {
 
             if ( $wp_error ) {
-                return new WP_Error('db_insert_error', __('Could not insert object into the database'), $wpdb->last_error);
+                return new WP_Error('db_insert_error', ct_get_table_label( $ct_table->name, 'insert_error' ), $wpdb->last_error);
             } else {
                 return 0;
             }
@@ -649,9 +852,9 @@ function ct_insert_object( $object_data, $wp_error = false ) {
      *
      * @since 1.0.0
      *
-     * @param int     $object_id    Object ID.
-     * @param WP_Post $object       Object object.
-     * @param bool    $update       Whether this is an existing object being updated or not.
+     * @param int       $object_id    Object ID.
+     * @param stdClass  $object       Object.
+     * @param bool      $update       Whether this is an existing object being updated or not.
      */
     do_action( "ct_save_object_{$ct_table->name}", $object_id, $object, $update );
 
@@ -660,9 +863,9 @@ function ct_insert_object( $object_data, $wp_error = false ) {
      *
      * @since 1.0.0
      *
-     * @param int     $object_id    Object ID.
-     * @param WP_Post $object       Object.
-     * @param bool    $update       Whether this is an existing post being updated or not.
+     * @param int       $object_id    Object ID.
+     * @param stdClass  $object       Object.
+     * @param bool      $update       Whether this is an existing object being updated or not.
      */
     do_action( 'ct_save_object', $object_id, $object, $update );
 
@@ -671,9 +874,9 @@ function ct_insert_object( $object_data, $wp_error = false ) {
      *
      * @since 1.0.0
      *
-     * @param int     $post_ID Post ID.
-     * @param WP_Post $post    Post object.
-     * @param bool    $update  Whether this is an existing post being updated or not.
+     * @param int       $object_id    Object ID.
+     * @param stdClass  $object       Object.
+     * @param bool      $update       Whether this is an existing object being updated or not.
      */
     do_action( 'ct_insert_object', $object_id, $object, $update );
 
@@ -706,7 +909,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
     global $wpdb, $ct_table;
 
     if( ! is_a( $ct_table, 'CT_Table' ) ) {
-        return new WP_Error( 'invalid_ct_table', __( 'Invalid CT Table object.' ) );
+        return new WP_Error( 'invalid_ct_table', ct_get_table_label( $ct_table->name, 'invalid_ct_table' ) );
     }
 
     $ct_object = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$ct_table->db->table_name} WHERE {$ct_table->db->primary_key} = %d", $object_id ) );
@@ -731,7 +934,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
      * @param WP_Post $post         Post object.
      * @param bool    $force_delete Whether to bypass the trash.
      */
-    $check = apply_filters( 'pre_delete_object', null, $ct_object, $force_delete );
+    $check = apply_filters( 'ct_pre_delete_object', null, $ct_object, $force_delete );
     if ( null !== $check ) {
         return $check;
     }
@@ -745,7 +948,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
      *
      * @param int $object_id Object ID.
      */
-    do_action( 'before_delete_object', $object_id );
+    do_action( 'ct_before_delete_object', $object_id );
 
     if( $ct_table->meta ) {
         ct_delete_object_meta( $object_id, '_wp_trash_meta_status' );
@@ -765,7 +968,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
      *
      * @param int $object_id Object ID.
      */
-    do_action( 'delete_object', $object_id );
+    do_action( 'ct_delete_object', $object_id );
 
     $result = $ct_table->db->delete( $object_id );
 
@@ -780,7 +983,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
      *
      * @param int $object_id Object ID.
      */
-    do_action( 'deleted_object', $object_id );
+    do_action( 'ct_deleted_object', $object_id );
 
     ct_clean_object_cache( $ct_object );
 
@@ -793,7 +996,7 @@ function ct_delete_object( $object_id = 0, $force_delete = false ) {
      *
      * @param int $object_id Object ID.
      */
-    do_action( 'after_delete_object', $object_id );
+    do_action( 'ct_after_delete_object', $object_id );
 
     return $ct_object;
 }
@@ -854,7 +1057,9 @@ function ct_add_object_meta( $object_id, $meta_key, $meta_value, $unique = false
      * @param bool      $unique     Whether the specified meta key should be unique
      *                              for the object. Optional. Default false.
      */
-    $check = apply_filters( "add_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $unique );
+    $check = apply_filters( "ct_add_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $unique );
+    // Backward compatibility
+    $check = apply_filters( "add_{$ct_table->name}_metadata", $check, $object_id, $meta_key, $meta_value, $unique );
     if ( null !== $check )
         return $check;
 
@@ -878,6 +1083,8 @@ function ct_add_object_meta( $object_id, $meta_key, $meta_value, $unique = false
      * @param string $meta_key   Meta key.
      * @param mixed  $meta_value Meta value.
      */
+    do_action( "ct_add_{$ct_table->name}_meta", $object_id, $meta_key, $_meta_value );
+    // Backward compatibility
     do_action( "add_{$ct_table->name}_meta", $object_id, $meta_key, $_meta_value );
 
     $result = $wpdb->insert( $meta_table_name, array(
@@ -906,6 +1113,8 @@ function ct_add_object_meta( $object_id, $meta_key, $meta_value, $unique = false
      * @param string $meta_key   Meta key.
      * @param mixed  $meta_value Meta value.
      */
+    do_action( "ct_added_{$ct_table->name}_meta", $mid, $object_id, $meta_key, $_meta_value );
+    // Backward compatibility
     do_action( "added_{$ct_table->name}_meta", $mid, $object_id, $meta_key, $_meta_value );
 
     return $mid;
@@ -966,17 +1175,19 @@ function ct_delete_object_meta( $object_id, $meta_key, $meta_value = '' ) {
      *                              for all objects, ignoring the specified $object_id.
      *                              Default false.
      */
-    $check = apply_filters( "delete_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $delete_all );
+    $check = apply_filters( "ct_delete_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $delete_all );
+    // Backward compatibility
+    $check = apply_filters( "delete_{$ct_table->name}_metadata", $check, $object_id, $meta_key, $meta_value, $delete_all );
     if ( null !== $check )
         return (bool) $check;
 
     $_meta_value = $meta_value;
     $meta_value = maybe_serialize( $meta_value );
 
-    $query = $wpdb->prepare( "SELECT $meta_primary_key FROM $meta_table_name WHERE meta_key = %s", $meta_key );
+    $query = $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key = %s', $meta_primary_key, $meta_table_name, $meta_key );
 
     if ( !$delete_all )
-        $query .= $wpdb->prepare(" AND $primary_key = %d", $object_id );
+        $query .= $wpdb->prepare( ' AND %i = %d', $primary_key, $object_id );
 
     if ( '' !== $meta_value && null !== $meta_value && false !== $meta_value )
         $query .= $wpdb->prepare(" AND meta_value = %s", $meta_value );
@@ -986,12 +1197,11 @@ function ct_delete_object_meta( $object_id, $meta_key, $meta_value = '' ) {
         return false;
 
     if ( $delete_all ) {
-        $value_clause = '';
         if ( '' !== $meta_value && null !== $meta_value && false !== $meta_value ) {
-            $value_clause = $wpdb->prepare( " AND meta_value = %s", $meta_value );
+            $object_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key = %s AND meta_value = %s', $meta_primary_key, $meta_table_name, $meta_key, $meta_value ) );
+        } else {
+            $object_ids = $wpdb->get_col( $wpdb->prepare( 'SELECT %i FROM %i WHERE meta_key = %s', $meta_primary_key, $meta_table_name, $meta_key ) );
         }
-
-        $object_ids = $wpdb->get_col( $wpdb->prepare( "SELECT $meta_primary_key FROM $meta_table_name WHERE meta_key = %s $value_clause", $meta_key ) );
     }
 
     /**
@@ -1007,11 +1217,19 @@ function ct_delete_object_meta( $object_id, $meta_key, $meta_value = '' ) {
      * @param string $meta_key   Meta key.
      * @param mixed  $meta_value Meta value.
      */
+    do_action( "ct_delete_{$ct_table->name}_meta", $meta_ids, $object_id, $meta_key, $_meta_value );
+    // Backward compatibility
     do_action( "delete_{$ct_table->name}_meta", $meta_ids, $object_id, $meta_key, $_meta_value );
 
-    $query = "DELETE FROM $meta_table_name WHERE $meta_primary_key IN( " . implode( ',', $meta_ids ) . " )";
+    $meta_ids     = array_map( 'absint', $meta_ids );
+    $placeholders = implode( ', ', array_fill( 0, count( $meta_ids ), '%d' ) );
 
-    $count = $wpdb->query($query);
+    $count = $wpdb->query(
+        $wpdb->prepare(
+            "DELETE FROM %i WHERE %i IN ( {$placeholders} )",
+            array_merge( array( $meta_table_name, $meta_primary_key ), $meta_ids )
+        )
+    );
 
     if ( !$count )
         return false;
@@ -1037,6 +1255,8 @@ function ct_delete_object_meta( $object_id, $meta_key, $meta_value = '' ) {
      * @param string $meta_key   Meta key.
      * @param mixed  $meta_value Meta value.
      */
+    do_action( "ct_deleted_{$ct_table->name}_meta", $meta_ids, $object_id, $meta_key, $_meta_value );
+    // Backward compatibility
     do_action( "deleted_{$ct_table->name}_meta", $meta_ids, $object_id, $meta_key, $_meta_value );
 
     return true;
@@ -1083,7 +1303,9 @@ function ct_get_object_meta( $object_id, $meta_key = '', $single = false ) {
      * @param string            $meta_key  Meta key.
      * @param bool              $single    Whether to return only the first value of the specified $meta_key.
      */
-    $check = apply_filters( "get_{$ct_table->name}_metadata", null, $object_id, $meta_key, $single );
+    $check = apply_filters( "ct_get_{$ct_table->name}_metadata", null, $object_id, $meta_key, $single );
+    // Backward compatibility
+    $check = apply_filters( "get_{$ct_table->name}_metadata", $check, $object_id, $meta_key, $single );
     if ( null !== $check ) {
         if ( $single && is_array( $check ) )
             return $check[0];
@@ -1180,7 +1402,9 @@ function ct_update_object_meta( $object_id, $meta_key, $meta_value, $prev_value 
      *                              metadata entries with the specified value.
      *                              Otherwise, update all entries.
      */
-    $check = apply_filters( "update_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $prev_value );
+    $check = apply_filters( "ct_update_{$ct_table->name}_metadata", null, $object_id, $meta_key, $meta_value, $prev_value );
+    // backward compatibility
+    $check = apply_filters( "update_{$ct_table->name}_metadata", $check, $object_id, $meta_key, $meta_value, $prev_value );
     if ( null !== $check )
         return (bool) $check;
 
@@ -1226,6 +1450,8 @@ function ct_update_object_meta( $object_id, $meta_key, $meta_value, $prev_value 
          * @param string $meta_key   Meta key.
          * @param mixed  $meta_value Meta value.
          */
+        do_action( "ct_update_{$ct_table->name}_meta", $meta_id, $object_id, $meta_key, $_meta_value );
+        // Backward compatibility
         do_action( "update_{$ct_table->name}_meta", $meta_id, $object_id, $meta_key, $_meta_value );
     }
 
@@ -1250,6 +1476,8 @@ function ct_update_object_meta( $object_id, $meta_key, $meta_value, $prev_value 
          * @param string $meta_key   Meta key.
          * @param mixed  $meta_value Meta value.
          */
+        do_action( "ct_updated_{$ct_table->name}_meta", $meta_id, $object_id, $meta_key, $_meta_value );
+        // Backward compatibility
         do_action( "updated_{$ct_table->name}_meta", $meta_id, $object_id, $meta_key, $_meta_value );
     }
 
@@ -1307,9 +1535,16 @@ function ct_update_meta_cache( $meta_type, $object_ids) {
         return $cache;
 
     // Get meta info
-    $id_list = join( ',', $ids );
+    $ids          = array_map( 'absint', $ids );
+    $placeholders = implode( ', ', array_fill( 0, count( $ids ), '%d' ) );
 
-    $meta_list = $wpdb->get_results( "SELECT {$primary_key}, meta_key, meta_value FROM {$meta_table_name} WHERE {$primary_key} IN ($id_list) ORDER BY {$meta_primary_key} ASC", ARRAY_A );
+    $meta_list = $wpdb->get_results(
+        $wpdb->prepare(
+            "SELECT %i, meta_key, meta_value FROM %i WHERE %i IN ( {$placeholders} ) ORDER BY %i ASC",
+            array_merge( array( $primary_key, $meta_table_name, $primary_key ), $ids, array( $meta_primary_key ) )
+        ),
+        ARRAY_A
+    );
 
     if ( !empty($meta_list) ) {
         foreach ( $meta_list as $metarow) {
@@ -1423,6 +1658,8 @@ function ct_delete_metadata_by_mid( $meta_type, $meta_id ) {
         $object_id = $meta->{$meta_primary_key};
 
         /** This action is documented in wp-includes/meta.php */
+        do_action( "ct_delete_{$meta_type}_meta", (array) $meta_id, $object_id, $meta->meta_key, $meta->meta_value );
+        // Backward compatibility
         do_action( "delete_{$meta_type}_meta", (array) $meta_id, $object_id, $meta->meta_key, $meta->meta_value );
 
         // Run the query, will return true if deleted, false otherwise
@@ -1432,6 +1669,8 @@ function ct_delete_metadata_by_mid( $meta_type, $meta_id ) {
         wp_cache_delete($object_id, $meta_type . '_meta');
 
         /** This action is documented in wp-includes/meta.php */
+        do_action( "ct_deleted_{$meta_type}_meta", (array) $meta_id, $object_id, $meta->meta_key, $meta->meta_value );
+        // Backward compatibility
         do_action( "deleted_{$meta_type}_meta", (array) $meta_id, $object_id, $meta->meta_key, $meta->meta_value );
 
         return $result;
@@ -1522,12 +1761,12 @@ function ct_meta_form( $object = null ) {
         $meta_key_input_id = 'metakeyinput';
     }
     ?>
-    <p><strong><?php _e( 'Add New Custom Field:' ) ?></strong></p>
+    <p><strong><?php echo esc_html( ct_get_table_label( $ct_table->name, 'add_meta_title' ) ); ?></strong></p>
     <table id="newmeta">
         <thead>
         <tr>
-            <th class="left"><label for="<?php echo $meta_key_input_id; ?>"><?php _ex( 'Name', 'meta name' ) ?></label></th>
-            <th><label for="metavalue"><?php _e( 'Value' ) ?></label></th>
+            <th class="left"><label for="<?php echo esc_attr( $meta_key_input_id ); ?>"><?php echo esc_html( ct_get_table_label( $ct_table->name, 'meta_name' ) ); ?></label></th>
+            <th><label for="metavalue"><?php echo esc_html( ct_get_table_label( $ct_table->name, 'meta_value' ) ); ?></label></th>
         </tr>
         </thead>
 
@@ -1536,7 +1775,7 @@ function ct_meta_form( $object = null ) {
             <td id="newmetaleft" class="left">
                 <?php if ( $keys ) { ?>
                     <select id="metakeyselect" name="metakeyselect">
-                        <option value="#NONE#"><?php _e( '&mdash; Select &mdash;' ); ?></option>
+                        <option value="#NONE#"><?php echo esc_html( ct_get_table_label( $ct_table->name, 'add_meta_select' ) ); ?></option>
                         <?php
 
                         foreach ( $keys as $key ) {
@@ -1548,8 +1787,8 @@ function ct_meta_form( $object = null ) {
                     </select>
                     <input class="hide-if-js" type="text" id="metakeyinput" name="metakeyinput" value="" />
                     <a href="#postcustomstuff" class="hide-if-no-js" onclick="jQuery('#metakeyinput, #metakeyselect, #enternew, #cancelnew').toggle();return false;">
-                        <span id="enternew"><?php _e('Enter new'); ?></span>
-                        <span id="cancelnew" class="hidden"><?php _e('Cancel'); ?></span></a>
+                        <span id="enternew"><?php echo esc_html( ct_get_table_label( $ct_table->name, 'add_meta_enter_new' ) ); ?></span>
+                        <span id="cancelnew" class="hidden"><?php echo esc_html( ct_get_table_label( $ct_table->name, 'add_meta_cancel' ) ); ?></span></a>
                 <?php } else { ?>
                     <input type="text" id="metakeyinput" name="metakeyinput" value="" />
                 <?php } ?>
@@ -1559,7 +1798,7 @@ function ct_meta_form( $object = null ) {
 
         <tr><td colspan="2">
                 <div class="submit">
-                    <?php submit_button( __( 'Add Custom Field' ), '', 'addmeta', false, array( 'id' => 'newmeta-submit', 'data-wp-lists' => 'add:the-list:newmeta' ) ); ?>
+                    <?php submit_button( ct_get_table_label( $ct_table->name, 'add_meta' ), '', 'addmeta', false, array( 'id' => 'newmeta-submit', 'data-wp-lists' => 'add:the-list:newmeta' ) ); ?>
                 </div>
                 <?php wp_nonce_field( 'add-meta', '_ajax_nonce-add-meta', false ); ?>
             </td></tr>
@@ -1659,6 +1898,7 @@ function ct_get_delete_link( $name, $object_id = 0 ) {
     $url = $ct_registered_tables[$name]->views->list->get_link();
     $url = add_query_arg( array( $primary_key => $object_id ), $url );
     $url = add_query_arg( array( 'ct-action' => 'delete' ), $url );
+    $url = add_query_arg( '_wpnonce', wp_create_nonce( 'ct_delete_' . $object_id ), $url );
 
     return $url;
 }
@@ -1735,4 +1975,23 @@ function ct_reset_tables_in_group( $group ) {
         unset( $ct_tables_groups[$group] );
     }
 
+}
+
+/**
+ * Forces to install all CT tables
+ *
+ * @since 1.1.5
+ */
+function ct_install_tables() {
+
+    global $ct_registered_tables;
+
+    if ( is_array( $ct_registered_tables ) ) {
+        foreach ( $ct_registered_tables as $ct_table ) {
+            $ct_table->db->maybe_upgrade();
+
+            if ( $ct_table->meta )
+                $ct_table->meta->db->maybe_upgrade();
+        }
+    }
 }

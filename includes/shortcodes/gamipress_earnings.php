@@ -28,6 +28,7 @@ function gamipress_register_earnings_shortcode() {
                 'fields' => array(
                     'current_user',
                     'user_id',
+                    'force_responsive',
                     'limit',
                     'pagination',
                     'order',
@@ -67,62 +68,78 @@ function gamipress_register_earnings_shortcode() {
         ),
         'fields'      => array(
             'current_user' => array(
-                'name'        => __( 'Current User', 'gamipress' ),
-                'description' => __( 'Show only earned items of the current logged in user.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Current User', 'gamipress' ),
+                'tooltip'   => __( 'Show only earned items of the current logged in user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'user_id' => array(
-                'name'        => __( 'User', 'gamipress' ),
-                'description' => __( 'Show only earned items by a specific user. Leave blank to show earned items of all users.', 'gamipress' ),
-                'type'        => 'select',
-                'default'     => '',
+                'name'      => __( 'User', 'gamipress' ),
+                'tooltip'   => __( 'Show only earned items by a specific user. Leave blank to show earned items of all users.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'default'   => '',
                 'options_cb'  => 'gamipress_options_cb_users'
             ),
+            'force_responsive' => array(
+                'name' 	    => __( 'Force Responsive', 'gamipress' ),
+                'tooltip'   => __( 'Force to display the earnings table with the responsive style.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'checkbox',
+                'classes'   => 'gamipress-switch',
+            ),
             'limit' => array(
-                'name'        => __( 'Limit', 'gamipress' ),
-                'description' => __( 'Number of items to display.', 'gamipress' ),
-                'type'        => 'text',
-                'default'     => 10,
+                'name'      => __( 'Limit', 'gamipress' ),
+                'tooltip'   => __( 'Number of items to display.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
+                'default'   => 10,
             ),
             'pagination' => array(
-                'name'        => __( 'Enable Pagination', 'gamipress' ),
-                'description' => __( 'Show pagination links to navigate through all earned items.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Enable Pagination', 'gamipress' ),
+                'tooltip'   => __( 'Show pagination links to navigate through all earned items.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'order' => array(
-                'name'        => __( 'Order', 'gamipress' ),
-                'description' => __( 'Sort order.', 'gamipress' ),
-                'type'        => 'select',
-                'options'      => array( 'DESC' => __( 'Newest', 'gamipress' ), 'ASC' => __( 'Older', 'gamipress' ) ),
-                'default'     => 'DESC',
+                'name'      => __( 'Order', 'gamipress' ),
+                'tooltip'   => __( 'Sort order.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'options'   => array( 'DESC' => __( 'Newest', 'gamipress' ), 'ASC' => __( 'Older', 'gamipress' ) ),
+                'default'   => 'DESC',
             ),
             'include' => array(
-                'name'              => __( 'Include', 'gamipress' ),
-                'description'       => __( 'Comma-separated list of specific earnings IDs to include.', 'gamipress' ),
-                'type'              => 'text',
+                'name'      => __( 'Include', 'gamipress' ),
+                'tooltip'   => __( 'Comma-separated list of specific earnings IDs to include.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
             ),
             'exclude' => array(
-                'name'              => __( 'Exclude', 'gamipress' ),
-                'description'       => __( 'Comma-separated list of specific earnings IDs to exclude.', 'gamipress' ),
-                'type'              => 'text',
+                'name'      => __( 'Exclude', 'gamipress' ),
+                'tooltip'   => __( 'Comma-separated list of specific earnings IDs to exclude.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'text',
             ),
 
             // Points types
 
             'points' => array(
-                'name'        => __( 'Show Points', 'gamipress' ),
-                'description' => __( 'Show points earned and deducted.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Points', 'gamipress' ),
+                'tooltip'   => __( 'Show points earned and deducted.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'points_types' => array(
-                'name'              => __( 'Points Type(s)', 'gamipress' ),
-                'description'       => __( 'Points type(s) to display.', 'gamipress' ),
+                'name'      => __( 'Points Type(s)', 'gamipress' ),
+                'tooltip'   => __( 'Points type(s) to display.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
                 'shortcode_desc'    => __( 'Single or comma-separated list of points type(s) to display.', 'gamipress' ),
                 'type'              => 'advanced_select',
                 'multiple'          => true,
@@ -134,32 +151,36 @@ function gamipress_register_earnings_shortcode() {
                 'default' 	        => 'all',
             ),
             'awards' => array(
-                'name'        => __( 'Show Points Awards', 'gamipress' ),
-                'description' => __( 'Show points awarded.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Points Awards', 'gamipress' ),
+                'tooltip'   => __( 'Show points awarded.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'deducts' => array(
-                'name'        => __( 'Show Points Deductions', 'gamipress' ),
-                'description' => __( 'Show points deducted.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Points Deductions', 'gamipress' ),
+                'tooltip'   => __( 'Show points deducted.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
 
             // Achievement types
 
             'achievements' => array(
-                'name'        => __( 'Show Achievements', 'gamipress' ),
-                'description' => __( 'Show achievements earned.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Achievements', 'gamipress' ),
+                'tooltip'   => __( 'Show achievements earned.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'achievement_types' => array(
                 'name'              => __( 'Achievement Type(s)', 'gamipress' ),
-                'description'       => __( 'Achievements type(s) to display.', 'gamipress' ),
+                'tooltip'           => __( 'Achievements type(s) to display.', 'gamipress' ),
+                'label_cb'          => 'cmb_tooltip_label_cb',
                 'shortcode_desc'    => __( 'Single or comma-separated list of achievements type(s) to display.', 'gamipress' ),
                 'type'              => 'advanced_select',
                 'multiple'          => true,
@@ -171,32 +192,36 @@ function gamipress_register_earnings_shortcode() {
                 'default' 	        => 'all',
             ),
             'steps' => array(
-                'name'        => __( 'Show Steps', 'gamipress' ),
-                'description' => __( 'Show steps completed.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Steps', 'gamipress' ),
+                'tooltip'   => __( 'Show steps completed.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'achievements_without_points' => array(
-                'name'        => __( 'Show Achievements Without Points', 'gamipress' ),
-                'description' => __( 'Show achievements that do not award points.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Achievements Without Points', 'gamipress' ),
+                'tooltip'   => __( 'Show achievements that do not award points.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
 
             // Rank types
 
             'ranks' => array(
-                'name'        => __( 'Show Ranks', 'gamipress' ),
-                'description' => __( 'Show ranks reached.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Ranks', 'gamipress' ),
+                'tooltip'   => __( 'Show ranks reached.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
             'rank_types' => array(
                 'name'              => __( 'Rank Type(s)', 'gamipress' ),
-                'description'       => __( 'Ranks type(s) to display.', 'gamipress' ),
+                'tooltip'           => __( 'Ranks type(s) to display.', 'gamipress' ),
+                'label_cb'          => 'cmb_tooltip_label_cb',
                 'shortcode_desc'    => __( 'Single or comma-separated list of ranks type(s) to display.', 'gamipress' ),
                 'type'              => 'advanced_select',
                 'multiple'          => true,
@@ -208,11 +233,12 @@ function gamipress_register_earnings_shortcode() {
                 'default' 	        => 'all',
             ),
             'rank_requirements' => array(
-                'name'        => __( 'Show Rank Requirements', 'gamipress' ),
-                'description' => __( 'Show rank requirements completed.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default' 	  => 'yes',
+                'name'      => __( 'Show Rank Requirements', 'gamipress' ),
+                'tooltip'   => __( 'Show rank requirements completed.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes',
             ),
         ),
     ) );
@@ -239,42 +265,7 @@ function gamipress_earnings_shortcode( $atts = array(), $content = '' ) {
 
     $shortcode = 'gamipress_earnings';
 
-    $shortcode_defaults = array(
-        'current_user'                  => 'yes',
-        'user_id'                       => '0',
-        'limit'                         => '10',
-        'pagination'                    => 'yes',
-        'order'                         => 'DESC',
-        'include'                       => '',
-        'exclude'                       => '',
-
-        'points'                        => 'yes',
-        'points_types'                  => 'all',
-        'awards'                        => 'yes',
-        'deducts'                       => 'yes',
-
-        'achievements'                  => 'yes',
-        'achievement_types'             => 'all',
-        'steps'                         => 'yes',
-        'achievements_without_points'   => 'yes',
-
-        'ranks'                         => 'yes',
-        'rank_types'                    => 'all',
-        'rank_requirements'             => 'yes',
-    );
-
-    /**
-     * Filters shortcode defaults
-     *
-     * @since 1.0.0
-     *
-     * @param array $shortcode_defaults
-     *
-     * @return array
-     */
-    $shortcode_defaults = apply_filters( 'gamipress_earnings_shortcode_defaults', $shortcode_defaults );
-
-    $atts = shortcode_atts( $shortcode_defaults, $atts, $shortcode );
+    $atts = shortcode_atts( gamipress_earnings_shortcode_defaults(), $atts, $shortcode );
 
     gamipress_enqueue_scripts();
 
@@ -320,10 +311,15 @@ function gamipress_earnings_shortcode( $atts = array(), $content = '' ) {
         $gamipress_template_args['columns']['user']     = __( 'User', 'gamipress' );
     }
 
+    // Previous column label, keep for translation
     $gamipress_template_args['columns']['thumbnail']    = __( 'Thumbnail', 'gamipress' );
+
+    $gamipress_template_args['columns']['thumbnail']    = __( 'Image', 'gamipress' );
     $gamipress_template_args['columns']['description']  = __( 'Description', 'gamipress' );
-    $gamipress_template_args['columns']['date']         = __( 'Date', 'gamipress' );
     $gamipress_template_args['columns']['points']       = __( 'Points', 'gamipress' );
+    $gamipress_template_args['columns']['date']         = __( 'Date', 'gamipress' );
+    $gamipress_template_args['columns']['actions']      = __( 'Actions', 'gamipress' );
+
 
     // Render the earnings template
     ob_start();
@@ -403,7 +399,8 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
         if( $args['points_types'] === 'all') {
             $query_args['points_type'] = gamipress_get_points_types_slugs();
         } else {
-            $query_args['points_type'] = explode( ',', $args['points_types'] );
+            $point_types = explode( ',', $args['points_types'] );
+            $query_args['points_type'] = gamipress_sanitize_point_types_slugs_array( $point_types );
         }
 
         // For custom earnings points to the points type
@@ -428,7 +425,7 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
         $query_args['post_type__not_in'][] = 'points-award';
         $query_args['post_type__not_in'][] = 'points-deduct';
     }
-
+    
     // Achievement types
     if( $args['achievements'] === 'yes' ) {
 
@@ -436,8 +433,8 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
             $achievement_types = gamipress_get_achievement_types_slugs();
         } else {
             $achievement_types = explode( ',', $args['achievement_types'] );
+            $achievement_types = gamipress_sanitize_achievement_types_slugs_array( $achievement_types );
         }
-
         $query_args['post_type'] = array_merge( $query_args['post_type'], $achievement_types );
 
         // Step
@@ -455,7 +452,7 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
         $query_args['post_type__not_in'] = array_merge( $query_args['post_type__not_in'], gamipress_get_achievement_types_slugs() );
         $query_args['post_type__not_in'][] = 'step';
     }
-
+    
     // Rank types
     if( $args['ranks'] === 'yes' ) {
 
@@ -463,6 +460,7 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
             $rank_types = gamipress_get_rank_types_slugs();
         } else {
             $rank_types = explode( ',', $args['rank_types'] );
+            $rank_types = gamipress_sanitize_rank_types_slugs_array( $rank_types );
         }
 
         $query_args['post_type'] = array_merge( $query_args['post_type'], $rank_types );
@@ -482,14 +480,14 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
         $query_args['post_type__not_in'] = array_merge( $query_args['post_type__not_in'], gamipress_get_rank_types_slugs() );
         $query_args['post_type__not_in'][] = 'rank-requirement';
     }
-
+    
     // Remove types that has 'all' value
     foreach( $query_args['post_type'] as $index => $type ) {
         if( $type === 'all' ) {
             unset( $query_args['post_type'][$index] );
         }
     }
-
+    
     // Return if not types selected
     if( empty( $query_args['post_type'] ) ) {
         return false;
@@ -504,7 +502,7 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
         $query_args['points_type'][] = '';
         $query_args['force_types'] = true;
     }
-
+    
     /**
      * Filters earnings shortcode query args
      *
@@ -518,8 +516,118 @@ function gamipress_earnings_shortcode_query( $args = array () ) {
     $query_args = apply_filters( 'gamipress_earnings_shortcode_query_args', $query_args, $args );
 
     // Setup table
-    ct_setup_table( 'gamipress_user_earnings' );
+    $ct_table = ct_setup_table( 'gamipress_user_earnings' );
+
+    // Sanitize query args
+    $query_args = gamipress_sanitize_query_args( $query_args, gamipress_user_earnings_query_vars_rules() );
 
     return new CT_Query( $query_args );
+
+}
+
+/**
+ * Earnings shortcode defaults attributes values
+ *
+ * @since 7.1.6
+ *
+ * @return array
+ */
+function gamipress_earnings_shortcode_defaults() {
+
+	return apply_filters( 'gamipress_earnings_shortcode_defaults', array(
+		'current_user'                  => 'yes',
+        'user_id'                       => '0',
+        'force_responsive'              => '',
+        'limit'                         => '10',
+        'pagination'                    => 'yes',
+        'order'                         => 'DESC',
+        'include'                       => '',
+        'exclude'                       => '',
+        'points'                        => 'yes',
+        'points_types'                  => 'all',
+        'awards'                        => 'yes',
+        'deducts'                       => 'yes',
+        'achievements'                  => 'yes',
+        'achievement_types'             => 'all',
+        'steps'                         => 'yes',
+        'achievements_without_points'   => 'yes',
+        'ranks'                         => 'yes',
+        'rank_types'                    => 'all',
+        'rank_requirements'             => 'yes',
+	) );
+
+}
+
+/**
+ * User Earnings query vars rules
+ *
+ * @since 7.8.8
+ *
+ * @return array
+ */
+function gamipress_user_earnings_query_vars_rules() {
+
+    // Setup table
+    $ct_table = ct_setup_table( 'gamipress_user_earnings' );
+
+    $rules = apply_filters( 'gamipress_user_earnings_query_vars_rules', array(
+        // Query fields
+        'orderby' => array(
+            'type' => 'string',
+            'sanitize' => 'text',
+            'allowed_values' => array_keys( $ct_table->db->schema->fields ),
+        ),
+        'order' => array(
+            'type' => 'string',
+            'sanitize' => 'uppercase',
+            'allowed_values' => array( 'ASC', 'DESC' ),
+        ),
+        'items_per_page' => array(
+            'type' => 'integer',
+        ),
+        'paged' => array(
+            'type' => 'integer',
+        ),
+        // Earning fields
+        'user_id' => array(
+            'type' => 'integer',
+        ),
+        'user_earning__in' => array(
+            'type' => 'array',
+            'sanitize' => 'integer',
+        ),
+        'user_earning__not_in' => array(
+            'type' => 'array',
+            'sanitize' => 'integer',
+        ),
+        'post_type' => array(
+            'type' => 'array',
+            'sanitize' => 'text',
+        ),
+        'post_type__not_in' => array(
+            'type' => 'array',
+            'sanitize' => 'text',
+        ),
+        'parent_post_type' => array(
+            'type' => 'array',
+            'sanitize' => 'text',
+            'allowed_values' => array_merge(
+                gamipress_get_points_types_slugs(),
+                gamipress_get_achievement_types_slugs(),
+                gamipress_get_rank_types_slugs(),
+            ),
+        ),
+        'points_type' => array(
+            'type' => 'array',
+            'sanitize' => 'text',
+        ),
+        'force_types' => array(
+            'type' => 'boolean',
+        ),
+    ) );
+
+    ct_reset_setup_table();
+
+    return $rules;
 
 }

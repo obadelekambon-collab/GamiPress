@@ -39,6 +39,7 @@ function gamipress_register_user_rank_shortcode() {
                     'current_user',
                     'user_id',
                     'columns',
+                    'columns_small',
                 ),
             ),
             'rank' => array(
@@ -49,53 +50,72 @@ function gamipress_register_user_rank_shortcode() {
         ),
         'fields'      => array_merge( array(
             'type' => array(
-                'name'        => __( 'Rank Type', 'gamipress' ),
-                'description' => __( 'Rank type to display.', 'gamipress' ),
-                'type'        => 'select',
-                'option_all'  => false,
-                'option_none' => true,
-                'options_cb'  => 'gamipress_options_cb_rank_types',
+                'name'          => __( 'Rank Type', 'gamipress' ),
+                'tooltip'       => __( 'Rank type to display.', 'gamipress' ),
+                'label_cb'      => 'cmb_tooltip_label_cb',
+                'type'          => 'select',
+                'option_all'    => false,
+                'option_none'   => true,
+                'options_cb'    => 'gamipress_options_cb_rank_types',
             ),
             'prev_rank' => array(
-                'name'        => __( 'Show Previous Rank', 'gamipress' ),
-                'description' => __( 'Show the previous user rank.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default'     => 'yes'
+                'name'      => __( 'Show Previous Rank', 'gamipress' ),
+                'tooltip'   => __( 'Show the previous user rank.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'current_rank' => array(
-                'name'        => __( 'Show Current Rank', 'gamipress' ),
-                'description' => __( 'Show the current user rank.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default'     => 'yes'
+                'name'      => __( 'Show Current Rank', 'gamipress' ),
+                'tooltip'   => __( 'Show the current user rank.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'next_rank' => array(
-                'name'        => __( 'Show Next Rank', 'gamipress' ),
-                'description' => __( 'Show the next user rank.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default'     => 'yes'
+                'name'      => __( 'Show Next Rank', 'gamipress' ),
+                'tooltip'   => __( 'Show the next user rank.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'current_user' => array(
-                'name'        => __( 'Current User', 'gamipress' ),
-                'description' => __( 'Show the current logged in user ranks.', 'gamipress' ),
-                'type' 		  => 'checkbox',
-                'classes' 	  => 'gamipress-switch',
-                'default'     => 'yes'
+                'name'      => __( 'Current User', 'gamipress' ),
+                'tooltip'   => __( 'Show the current logged in user ranks.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'checkbox',
+                'classes'   => 'gamipress-switch',
+                'default'   => 'yes'
             ),
             'user_id' => array(
-                'name'        => __( 'User', 'gamipress' ),
-                'description' => __( 'Show a specific user ranks.', 'gamipress' ),
-                'type'        => 'select',
-                'default'     => '',
+                'name'      => __( 'User', 'gamipress' ),
+                'tooltip'   => __( 'Show a specific user ranks.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type'      => 'select',
+                'default'   => '',
                 'options_cb'  => 'gamipress_options_cb_users'
             ),
             'columns' => array(
-                'name'        => __( 'Columns', 'gamipress' ),
-                'description' => __( 'Columns to divide ranks.', 'gamipress' ),
-                'type' 	=> 'select',
-                'options' => array(
+                'name'      => __( 'Columns', 'gamipress' ),
+                'tooltip'   => __( 'Columns to divide ranks.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'select',
+                'options'   => array(
+                    '1' => __( '1 Column', 'gamipress' ),
+                    '2' => __( '2 Columns', 'gamipress' ),
+                    '3' => __( '3 Columns', 'gamipress' ),
+                ),
+                'default' => '1'
+            ),
+            'columns_small' => array(
+                'name'      => __( 'Columns in small screens', 'gamipress' ),
+                'tooltip'   => __( 'Columns to divide ranks in small screens.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 	    => 'select',
+                'options'   => array(
                     '1' => __( '1 Column', 'gamipress' ),
                     '2' => __( '2 Columns', 'gamipress' ),
                     '3' => __( '3 Columns', 'gamipress' ),
@@ -137,6 +157,7 @@ function gamipress_user_rank_shortcode( $atts = array(), $content = '' ) {
         'current_user' 	=> 'yes',
         'user_id' 		=> '0',
         'columns'       => '1',
+        'columns_small' => '1',
 
     ), gamipress_rank_shortcode_defaults() ), $atts, $shortcode );
 

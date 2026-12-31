@@ -9,18 +9,6 @@
 // Exit if accessed directly
 if( !defined( 'ABSPATH' ) ) exit;
 
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.1.0.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.2.7.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.2.8.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.3.0.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.3.1.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.3.7.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.4.3.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.4.7.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.5.1.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/1.8.7.php';
-require_once GAMIPRESS_DIR . 'includes/admin/upgrades/2.3.7.php';
-
 /**
  * GamiPress upgrades
  *
@@ -83,7 +71,7 @@ add_action( 'admin_init', 'gamipress_process_upgrades' );
  */
 function gamipress_get_last_required_upgrade() {
 
-    $version = '1.1.0';
+    $version = '1.0.0';
 
     /**
      * Get the last required upgrade (useful to meet if version stored and current required is the same)

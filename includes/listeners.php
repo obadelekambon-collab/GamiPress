@@ -124,12 +124,29 @@ add_action( 'transition_post_status', 'gamipress_transition_post_status_listener
  * @updated 1.8.9 Changed event triggering by calling directly to gamipress_trigger_event()
  *
  * @param  integer  $post_id The deleted post ID
+ * @param object|string $post_data
  *
  * @return void
  */
-function gamipress_delete_post_listener( $post_id ) {
+function gamipress_delete_post_listener( $post_id = 0, $post_data = null ) {
 
     $post = get_post( $post_id );
+
+    if( ! $post ) {
+        return;
+    }
+
+    if( $post_data === null ) {
+        return;
+    }
+
+    // trashed_post hook returns string with previous status
+    // before_delete_post hook returns WP_post with eliminated post data
+    $post_status = ( is_object( $post_data ) ) ? $post_data->post_status : $post_data;
+
+    if( ! in_array( $post_status, array( 'publish', 'private' ) ) ) {
+        return;
+    }
 
     // Trigger content deletion actions
     gamipress_trigger_event( array(
@@ -149,8 +166,8 @@ function gamipress_delete_post_listener( $post_id ) {
     ) );
 
 }
-add_action( 'trashed_post', 'gamipress_delete_post_listener' );
-add_action( 'before_delete_post', 'gamipress_delete_post_listener' );
+add_action( 'trashed_post', 'gamipress_delete_post_listener', 10, 2 );
+add_action( 'before_delete_post', 'gamipress_delete_post_listener', 10, 2 );
 
 /**
  * Listener for comment publishing
@@ -181,21 +198,24 @@ function gamipress_approved_comment_listener( $comment_ID, $comment ) {
     $user_id = (int) $comment['user_id'];
     $post_id = absint( $comment[ 'comment_post_ID' ] );
     $post_type = get_post_type( $post_id );
+    $post_author = absint( get_post_field( 'post_author', $post_id ) );
 
-    // Trigger comment actions
-    do_action( 'gamipress_new_comment', $comment_id, $user_id, $post_id, $comment );
-    do_action( 'gamipress_specific_new_comment', $comment_id, $user_id, $post_id, $comment );
-    do_action( 'gamipress_new_comment_post_type', $comment_id, $user_id, $post_id, $post_type, $comment );
+    if ( $user_id !== $post_author ) {
+        // Trigger comment actions
+        do_action( 'gamipress_new_comment', $comment_id, $user_id, $post_id, $comment );
+        do_action( 'gamipress_specific_new_comment', $comment_id, $user_id, $post_id, $comment );
+        do_action( 'gamipress_new_comment_post_type', $comment_id, $user_id, $post_id, $post_type, $comment );
 
-    if( $post_id !== 0 ) {
+        if( $post_id !== 0 ) {
 
-        $post_author = absint( get_post_field( 'post_author', $post_id ) );
-
-        // Trigger comment actions to author
-        do_action( 'gamipress_user_post_comment', $comment_id, $post_author, $post_id, $comment );
-        do_action( 'gamipress_user_specific_post_comment', $comment_id, $post_author, $post_id, $comment );
-        do_action( 'gamipress_user_post_comment_post_type', $comment_id, $post_author, $post_id, $post_type, $comment );
+            // Trigger comment actions to author
+            do_action( 'gamipress_user_post_comment', $comment_id, $post_author, $post_id, $comment );
+            do_action( 'gamipress_user_specific_post_comment', $comment_id, $post_author, $post_id, $comment );
+            do_action( 'gamipress_user_post_comment_post_type', $comment_id, $post_author, $post_id, $post_type, $comment );
+        }
     }
+
+    
 
 }
 add_action( 'comment_approved_', 'gamipress_approved_comment_listener', 10, 2 );
@@ -237,30 +257,17 @@ add_action( 'comment_spam_', 'gamipress_spam_comment_listener', 10, 2 );
 add_action( 'comment_spam_comment', 'gamipress_spam_comment_listener', 10, 2 );
 
 /**
- * Listener for daily visits
+ * Listener for sote daily visits
  *
- * Triggers: gamipress_site_visit, gamipress_specific_post_visit, gamipress_user_post_visit, gamipress_user_specific_post_visit
+ * Triggers: gamipress_site_visit
  *
  * @since   1.0.0
  * @updated 1.5.1 Now is triggered through ajax
+ * @updated 6.6.0 Triggered through WordPress hook
  *
  * @return void
  */
 function gamipress_site_visit_listener() {
-    // Security check, forces to die if not security passed
-    check_ajax_referer( 'gamipress', 'nonce' );
-
-    $events_triggered = array();
-
-    // Check current logged in user ID
-    $user_id = get_current_user_id();
-
-    // Bail if there is no user to award
-    if( $user_id === 0 ) {
-        // Return an array of events triggered
-        wp_send_json_success( $events_triggered );
-        exit;
-    }
 
     // Current time
     $now = strtotime( date( 'Y-m-d 00:00:00', current_time( 'timestamp' ) ) );
@@ -268,6 +275,25 @@ function gamipress_site_visit_listener() {
     // ---------------------------
     // Website daily visit
     // ---------------------------
+
+    global $post;
+
+    // Bail if in admin area
+    if( is_admin() ) {
+        return;
+    }
+
+    // Bail if not post instanced
+    if( ! $post instanceof WP_Post ) {
+        return;
+    }
+
+    $user_id = get_current_user_id();
+
+    // Bail if user is not logged in
+    if( $user_id === 0 ) {
+        return;
+    }
 
     /**
      * Filter to set if site visits should be tracked or not
@@ -281,34 +307,66 @@ function gamipress_site_visit_listener() {
      */
     $track_visits = apply_filters( 'gamipress_track_site_visits', true, $user_id );
 
-    if( $track_visits ) {
+    if( $track_visits && gamipress_trigger_has_listeners( 'gamipress_site_visit', get_current_blog_id(), array( 'gamipress_site_visit', $user_id ) ) ) {
 
         $count = gamipress_get_user_trigger_count( $user_id, 'gamipress_site_visit', $now );
 
         // Trigger daily visit action if not triggered today
         if( $count === 0 ) {
             do_action( 'gamipress_site_visit', $user_id );
-            $events_triggered['gamipress_site_visit'] = array( $user_id );
         }
 
     }
 
-    // Check the given post ID
-    $post_id = absint( $_REQUEST['post_id'] );
+}
+add_action( 'template_redirect', 'gamipress_site_visit_listener' );
 
-    if( $post_id === 0 ) {
-        // Return an array of events triggered
-        wp_send_json_success( $events_triggered );
-        exit;
+/**
+ * Listener for daily post visits
+ *
+ * Triggers: gamipress_specific_post_visit, gamipress_user_post_visit, gamipress_user_specific_post_visit
+ *
+ * @since   1.0.0
+ * @updated 1.5.1 Now is triggered through ajax
+ * @updated 6.6.0 Triggered through WordPress hook
+ *
+ * @return void
+ */
+function gamipress_post_visit_listener() {
+
+    // Current time
+    $now = strtotime( date( 'Y-m-d 00:00:00', current_time( 'timestamp' ) ) );
+
+    // ---------------------------
+    // Website daily visit
+    // ---------------------------
+
+    if ( ! is_singular() ) {
+		return;
+    }
+    
+    global $post;
+
+    // Bail if in admin area
+    if( is_admin() ) {
+        return;
     }
 
-    // Check if post really exists
-    $post = get_post( $post_id );
+    // Bail if not post instanced
+    if( ! $post instanceof WP_Post ) {
+        return;
+    }
 
-    if( ! $post ) {
-        // Return an array of events triggered
-        wp_send_json_success( $events_triggered );
-        exit;
+    // Get current post if no ID
+    if ( ! $post->ID ) {
+        $post = get_post( get_queried_object_id() );
+    }
+
+    $user_id = get_current_user_id();
+
+    // Bail if user is not logged in
+    if( $user_id === 0 ) {
+        return;
     }
 
     // ---------------------------
@@ -329,41 +387,53 @@ function gamipress_site_visit_listener() {
      *
      * @return bool
      */
-    $track_post_visits = apply_filters( 'gamipress_track_post_visits', true, $user_id, $post_id, $post );
+    $track_post_visits = apply_filters( 'gamipress_track_post_visits', true, $user_id, $post->ID, $post );
 
     if( $track_post_visits ) {
 
-        $log_meta = array(
-            'type'          => 'event_trigger',
-            'trigger_type'  => 'gamipress_post_visit',
-            'post_id'       => $post->ID,
-        );
+        if ( gamipress_trigger_has_listeners( 'gamipress_post_visit', get_current_blog_id(), array( 'gamipress_post_visit', $post->ID, $user_id, $post ) ) ) {
 
-        // Get the trigger count
-        $count = gamipress_get_user_log_count( $user_id, $log_meta, $now );
+            $log_meta = array(
+                'type'          => 'event_trigger',
+                'trigger_type'  => 'gamipress_post_visit',
+                'post_id'       => $post->ID,
+            );
 
-        // Trigger daily post visit action if not triggered today
-        if( $count === 0 ) {
+            // Get the trigger count
+            $count = gamipress_get_user_log_count( $user_id, $log_meta, $now );
 
-            // Trigger any post visit
-            do_action( 'gamipress_post_visit', $post->ID, $user_id, $post );
-            $events_triggered['gamipress_post_visit'] = array( $post->ID, $user_id, $post );
+            // Trigger daily post visit action if not triggered today
+            if( $count === 0 ) {
+                // Trigger any post visit
+                do_action( 'gamipress_post_visit', $post->ID, $user_id, $post );
+            }
+        }
 
-            // Trigger post of type visit
-            do_action( 'gamipress_post_type_visit', $post->ID, $user_id, $post->post_type, $post );
-            $events_triggered['gamipress_post_type_visit'] = array( $post->ID, $user_id, $post->post_type, $post );
 
+        if ( gamipress_trigger_has_listeners( 'gamipress_post_type_visit', get_current_blog_id(), array( 'gamipress_post_type_visit', $post->ID, $user_id, $post->post_type, $post ) ) ) {
+
+            $log_meta_post_type = array(
+                'type'          => 'event_trigger',
+                'trigger_type'  => 'gamipress_post_type_visit',
+                'post_id'       => $post->ID,
+            );
+
+            // Get the trigger count
+            $count_type = gamipress_get_user_log_count( $user_id, $log_meta_post_type, $now );
+            
+            // Trigger daily post visit action if not triggered today
+            if( $count_type === 0 ) {
+                // Trigger post of type visit
+                do_action( 'gamipress_post_type_visit', $post->ID, $user_id, $post->post_type, $post );
+            }
         }
 
         $specific_count = gamipress_get_user_trigger_count( $user_id, 'gamipress_specific_post_visit', $now, 0, array( $post->ID, $user_id, $post ) );
-
+    
         // Trigger daily specific post visit action if not triggered today
         if( $specific_count === 0 ) {
-
             // Trigger specific post visit
             do_action( 'gamipress_specific_post_visit', $post->ID, $user_id, $post );
-            $events_triggered['gamipress_specific_post_visit'] = array( $post->ID, $user_id, $post );
-
         }
 
     }
@@ -389,7 +459,7 @@ function gamipress_site_visit_listener() {
      *
      * @return bool
      */
-    $track_user_post_visits = apply_filters( 'gamipress_track_user_post_visits', true, $user_id, $post_author, $post_id, $post );
+    $track_user_post_visits = apply_filters( 'gamipress_track_user_post_visits', true, $user_id, $post_author, $post->ID, $post );
 
     if( $track_user_post_visits ) {
 
@@ -398,26 +468,19 @@ function gamipress_site_visit_listener() {
 
             // Trigger user post visit
             do_action( 'gamipress_user_post_visit', $post->ID, $post_author, $user_id, $post );
-            $events_triggered['gamipress_user_post_visit'] = array( $post->ID, $post_author, $user_id, $post );
-
+            
             // Trigger user specific post visit
             do_action( 'gamipress_user_specific_post_visit', $post->ID, $post_author, $user_id, $post );
-            $events_triggered['gamipress_user_specific_post_visit'] = array( $post->ID, $post_author, $user_id, $post );
-
+            
             // Trigger user post of type visit
             do_action( 'gamipress_user_post_type_visit', $post->ID, $post_author, $user_id, $post->post_type, $post );
-            $events_triggered['gamipress_user_post_type_visit'] = array( $post->ID, $post_author, $user_id, $post->post_type, $post );
 
         }
 
     }
 
-    // Return an array of events triggered
-    wp_send_json_success( $events_triggered );
-    exit;
-
 }
-add_action( 'wp_ajax_gamipress_track_visit', 'gamipress_site_visit_listener' );
+add_action( 'template_redirect', 'gamipress_post_visit_listener' );
 
 /**
  * Listener for expend points
@@ -464,3 +527,167 @@ function gamipress_user_role_listener( $user_id, $role ) {
 add_action( 'add_user_role', 'gamipress_user_role_listener', 10, 2 );
 add_action( 'set_user_role', 'gamipress_user_role_listener', 10, 2 );
 add_action( 'remove_user_role', 'gamipress_user_role_listener', 10, 2 );
+
+/**
+ * Listener for user meta update
+ *
+ * @since 2.5.1
+ *
+ * @param int    $meta_id     ID of updated metadata entry.
+ * @param int    $object_id   ID of the object metadata is for.
+ * @param string $meta_key    Metadata key.
+ * @param mixed  $_meta_value  Metadata value. Serialized if non-scalar.
+ */
+function gamipress_user_meta_update_listener( $meta_id, $object_id, $meta_key, $_meta_value ) {
+
+    $user_id = $object_id;
+
+    // Login is required
+    if ( $user_id === 0 ) return;
+
+    $excluded_metas = array(
+        '_gamipress_triggered_triggers',
+        '_gamipress_achievements',
+        'gamipress_email_settings',
+    );
+
+    /**
+     * Exclude user metas to get triggered
+     *
+     * @since 2.5.3
+     *
+     * @param array  $excluded_metas    The excluded metas
+     * @param int    $meta_id           ID of updated metadata entry.
+     * @param int    $object_id         ID of the object metadata is for.
+     * @param string $meta_key          Metadata key.
+     * @param mixed  $_meta_value       Metadata value. Serialized if non-scalar.
+     *
+     * @return array
+     */
+    $excluded_metas = apply_filters( 'gamipress_update_user_meta_trigger_excluded_metas', $excluded_metas, $meta_id, $object_id, $meta_key, $_meta_value );
+
+    // Bail if meta excluded
+    if( in_array( $meta_key, $excluded_metas ) ) {
+        return;
+    }
+
+    $meta_keys_in_use = gamipress_get_meta_keys_in_use();
+
+    // Bail if meta key not in use
+    if( ! in_array( $meta_key, $meta_keys_in_use ) ) {
+        return;
+    }
+
+    // Trigger update any value
+    do_action( "gamipress_update_user_meta_any_value", $user_id, $meta_id, $meta_key, $_meta_value, $object_id );
+
+    // Trigger update specific value
+    do_action( "gamipress_update_user_meta_specific_value", $user_id, $meta_id, $meta_key, $_meta_value, $object_id );
+
+}
+add_action( 'updated_user_meta', 'gamipress_user_meta_update_listener', 10, 4 );
+add_action( 'added_user_meta', 'gamipress_user_meta_update_listener', 10, 4 );
+
+/**
+ * Listener for post meta update
+ *
+ * @since 2.5.1
+ *
+ * @param int    $meta_id     ID of updated metadata entry.
+ * @param int    $object_id   ID of the object metadata is for.
+ * @param string $meta_key    Metadata key.
+ * @param mixed  $_meta_value  Metadata value. Serialized if non-scalar.
+ */
+function gamipress_post_meta_update_listener( $meta_id, $object_id, $meta_key, $_meta_value ) {
+
+    $user_id = get_current_user_id(); 
+
+    // Login is required
+    if ( $user_id === 0 ) return;
+
+    $excluded_metas = array();
+
+    /**
+     * Exclude post metas to get triggered
+     *
+     * @since 2.5.3
+     *
+     * @param array  $excluded_metas    The excluded metas
+     * @param int    $meta_id           ID of updated metadata entry.
+     * @param int    $object_id         ID of the object metadata is for.
+     * @param string $meta_key          Metadata key.
+     * @param mixed  $_meta_value       Metadata value. Serialized if non-scalar.
+     *
+     * @return array
+     */
+    $excluded_metas = apply_filters( 'gamipress_update_post_meta_trigger_excluded_metas', $excluded_metas, $meta_id, $object_id, $meta_key, $_meta_value );
+
+    if( in_array( $meta_key, $excluded_metas ) ) {
+        return;
+    }
+
+    $meta_keys_in_use = gamipress_get_meta_keys_in_use();
+
+    // Bail if meta key not in use
+    if( ! in_array( $meta_key, $meta_keys_in_use ) ) {
+        return;
+    }
+
+    // Trigger update any value
+    do_action( "gamipress_update_post_meta_any_value", $user_id, $meta_id, $meta_key, $_meta_value, $object_id );
+
+    // Trigger update specific value
+    do_action( "gamipress_update_post_meta_specific_value", $user_id, $meta_id, $meta_key, $_meta_value, $object_id );
+
+}
+add_action( 'updated_post_meta', 'gamipress_post_meta_update_listener', 10, 4 );
+add_action( 'added_post_meta', 'gamipress_post_meta_update_listener', 10, 4 );
+
+/**
+ * Helper function to get meta keys in use
+ *
+ * @since 2.5.4
+ *
+ * @return array
+ */
+function gamipress_get_meta_keys_in_use() {
+
+    $cache = gamipress_get_cache( 'gamipress_meta_keys_in_use', false );
+
+    // If result already cached, return it
+    if( is_array( $cache ) ) {
+        return $cache;
+    }
+
+    global $wpdb;
+
+    $postmeta = GamiPress()->db->postmeta;
+
+    // Get an array with the meta keys in use
+    $meta_keys_in_use = $wpdb->get_col(
+        "SELECT pm.meta_value AS 'meta_value'
+         FROM {$postmeta} AS pm
+         WHERE pm.meta_key = '_gamipress_meta_key_required'
+         AND pm.meta_value != '' 
+         GROUP BY pm.meta_value"
+    );
+
+    if( ! is_array( $meta_keys_in_use ) ) {
+        $meta_keys_in_use = array();
+    }
+
+    // Cache listeners count
+    gamipress_save_cache( "gamipress_meta_keys_in_use", $meta_keys_in_use );
+
+    /**
+     * Filter to override meta keys in use
+     *
+     * @since 2.5.4
+     *
+     * @param array $listeners_count
+     *
+     * @return array
+     */
+    return apply_filters( 'gamipress_get_meta_keys_in_use', $meta_keys_in_use );
+
+}

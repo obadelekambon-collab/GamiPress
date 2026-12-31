@@ -24,7 +24,7 @@ function gamipress_register_users_metas() {
             'single'            => true,
             'show_in_rest'      => true,
             'sanitize_callback' => 'absint',
-            'auth_callback'     => '__return_true'
+            'auth_callback'     => 'gamipress_user_metas_auth_callback'
         );
 
         /**
@@ -49,7 +49,7 @@ function gamipress_register_users_metas() {
             'single'            => true,
             'show_in_rest'      => true,
             'sanitize_callback' => 'absint',
-            'auth_callback'     => '__return_true'
+            'auth_callback'     => 'gamipress_user_metas_auth_callback'
         );
 
         /**
@@ -68,6 +68,21 @@ function gamipress_register_users_metas() {
 
 }
 add_action( 'init', 'gamipress_register_users_metas' );
+
+/**
+ * User's meta auth callback
+ *
+ * @since 8.0.6
+ *
+ * @param bool      $allowed
+ * @param string    $meta_key
+ * @param int       $user_id
+ *
+ * @return bool
+ */
+function gamipress_user_metas_auth_callback( $allowed, $meta_key, $user_id ) {
+    return current_user_can( gamipress_get_manager_capability() );
+}
 
 /**
  * Remove all user logs and earnings when is deleted from the database.
@@ -89,12 +104,12 @@ function gamipress_on_delete_user( $id, $reassign ) {
     // Delete all user's earnings
     $wpdb->query( "DELETE ue FROM {$user_earnings} AS ue WHERE ue.user_id = {$id}" );
     // Delete orphaned user earnings metas
-    $wpdb->query( "DELETE uem FROM {$user_earnings_meta} uem LEFT JOIN {$user_earnings} ue ON ue.user_earning_id = uem.user_earning_id WHERE ue.user_earning_id IS NULL" );
+    $wpdb->query( "DELETE uem FROM {$user_earnings_meta} uem INNER JOIN {$user_earnings} ue ON ue.user_earning_id = uem.user_earning_id WHERE ue.user_earning_id IS NULL" );
 
     // Delete all user's logs
     $wpdb->query( "DELETE l FROM {$logs} AS l WHERE l.user_id = {$id}" );
     // Delete orphaned logs metas
-    $wpdb->query( "DELETE lm FROM {$logs_meta} lm LEFT JOIN {$logs} l ON l.log_id = lm.log_id WHERE l.log_id IS NULL" );
+    $wpdb->query( "DELETE lm FROM {$logs_meta} lm INNER JOIN {$logs} l ON l.log_id = lm.log_id WHERE l.log_id IS NULL" );
 
 }
 add_action( 'delete_user', 'gamipress_on_delete_user', 10, 2 );
@@ -110,11 +125,6 @@ add_action( 'delete_user', 'gamipress_on_delete_user', 10, 2 );
  * @return array       An array of all the achievement objects that matched our parameters, or empty if none
  */
 function gamipress_get_user_achievements( $args = array() ) {
-
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-		return gamipress_get_user_achievements_old( $args );
-	}
 
 	// Setup our default args
 	$defaults = array(
@@ -140,7 +150,12 @@ function gamipress_get_user_achievements( $args = array() ) {
     }
 
 	// Setup CT object
-	ct_setup_table( 'gamipress_user_earnings' );
+	$ct_table = ct_setup_table( 'gamipress_user_earnings' );
+
+    // Bail if table not yet created
+    if( ! is_object( $ct_table ) ) {
+        return array();
+    }
 
 	// Setup query args
 	$query_args = array(
@@ -175,35 +190,43 @@ function gamipress_get_user_achievements( $args = array() ) {
 
 	$ct_query = new CT_Query( $query_args );
 
-	$achievements = $ct_query->get_results();
+	$results = $ct_query->get_results();
 
-	foreach ( $achievements as $key => $achievement ) {
+	$achievements = array();
+
+	foreach ( $results as $key => $achievement ) {
+
+		// Unset if achievement is NULL
+		if( is_null( $achievement ) ) {
+            unset( $results[$key] );
+			continue;
+        }
 
 		// Update object for backward compatibility for usages previously to 1.2.7
 		$achievement->ID = $achievement->post_id;
 		$achievement->date_earned = strtotime( $achievement->date );
-
-		$achievements[$key] = $achievement;
-
+		
         // If achievements earned will be displayed, then need to pass some filters
 		if( isset( $args['display'] ) && $args['display'] ) {
 
-		    // Unset not existent achievements
+		    // If not existent achievements
 		    if( ! gamipress_post_exists( $achievement->post_id ) ) {
-                unset( $achievements[$key] );
+				continue;
             }
 
-		    // Unset not published achievements
+		    // If not published achievements
             if( gamipress_get_post_field( 'post_status', $achievement->post_id ) !== 'publish' ) {
-                unset( $achievements[$key] );
+				continue;
             }
 
-			// Unset hidden achievements on display context
+			// If hidden achievements on display context
 			if( gamipress_is_achievement_hidden( $achievement->post_id ) ) {
-				unset( $achievements[$key] );
+				continue;
             }
 
 		}
+
+		$achievements[$key] = $achievement;
 
 	}
 
@@ -223,11 +246,6 @@ function gamipress_get_user_achievements( $args = array() ) {
  * @return bool 		The updated umeta ID on success, false on failure
  */
 function gamipress_update_user_achievements( $args = array() ) {
-
-	// If not properly upgrade to required version fallback to compatibility function
-	if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-		return gamipress_update_user_achievements_old( $args );
-	}
 
 	// Setup our default args
 	$defaults = array(

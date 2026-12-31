@@ -10,6 +10,27 @@
 if( !defined( 'ABSPATH' ) ) exit;
 
 /**
+ * Custom Table Labels
+ *
+ * @since 1.0.0
+ *
+ * @return array
+ */
+function gamipress_user_earnings_labels() {
+
+    return array(
+        'singular' => __( 'User Earning', 'gamipress' ),
+        'plural' => __( 'User Earnings', 'gamipress' ),
+        'labels' => array(
+            'not_found' => __( 'This user has not earned anything', 'gamipress' ),
+            'list_menu_title' => __( 'User Earnings', 'gamipress' ),
+        ),
+    );
+
+}
+add_filter( 'ct_gamipress_user_earnings_labels', 'gamipress_user_earnings_labels' );
+
+/**
  * Parse query args for user earnings to be applied on WHERE clause
  *
  * @since   1.2.8
@@ -22,7 +43,7 @@ if( !defined( 'ABSPATH' ) ) exit;
  */
 function gamipress_user_earnings_query_where( $where, $ct_query ) {
 
-    global $ct_table;
+    global $ct_table, $wpdb;
 
     if( $ct_table->name !== 'gamipress_user_earnings' ) {
         return $where;
@@ -32,85 +53,27 @@ function gamipress_user_earnings_query_where( $where, $ct_query ) {
 
     // Shorthand
     $qv = $ct_query->query_vars;
-
+    
     // User ID
-    if( isset( $qv['user_id'] ) && absint( $qv['user_id'] ) !== 0 ) {
-
-        $user_id = $qv['user_id'];
-
-        if( is_array( $user_id ) ) {
-            $user_id = implode( ", ", $user_id );
-
-            $where .= " AND {$table_name}.user_id IN ( {$user_id} )";
-        } else {
-            $where .= " AND {$table_name}.user_id = {$user_id}";
-        }
-    }
-
+    $where .= ct_build_where( $qv, 'user_id', 'user_id', 'integer' );
+    
     // Post ID
-    if( isset( $qv['post_id'] ) && absint( $qv['post_id'] ) !== 0 ) {
-
-        $post_id = $qv['post_id'];
-
-        if( is_array( $post_id ) ) {
-            $post_id = implode( ", ", $post_id );
-
-            $where .= " AND {$table_name}.post_id IN ( {$post_id} )";
-        } else {
-            $where .= " AND {$table_name}.post_id = {$post_id}";
-        }
-    }
-
+    $where .= ct_build_where( $qv, 'post_id', 'post_id', 'integer' );
+    
     // Post Type
-    $post_type_where = '';
-
-    if( isset( $qv['post_type'] ) && ! empty( $qv['post_type'] ) ) {
-
-        $post_type = $qv['post_type'];
-
-        if( is_array( $post_type ) ) {
-            $post_type = "'" . implode( "', '", $post_type ) . "'";
-
-            $post_type_where = "{$table_name}.post_type IN ( {$post_type} )";
-        } else {
-            $post_type_where = "{$table_name}.post_type = '{$post_type}'";
-        }
-
-    }
-
+    $post_type_where = ct_build_where( $qv, 'post_type', 'post_type', 'string' );
+    
     // Post Type (using the 'type' key)
     if( isset( $qv['type'] ) && ! empty( $qv['type'] ) ) {
-
-        $post_type = $qv['type'];
-
-        if( is_array( $post_type ) ) {
-            $post_type = "'" . implode( "', '", $post_type ) . "'";
-
-            $post_type_where = "{$table_name}.post_type IN ( {$post_type} )";
-        } else {
-            $post_type_where = "{$table_name}.post_type = '{$post_type}'";
-        }
-
+        $post_type_where = ct_build_where( $qv, 'type', 'post_type', 'string' );
     }
 
     // Points Type
-    $points_type_where = '';
-
-    if( isset( $qv['points_type'] ) && ! empty( $qv['points_type'] ) ) {
-
-        $points_type = $qv['points_type'];
-
-        if( is_array( $points_type ) ) {
-            $points_type = "'" . implode( "', '", $points_type ) . "'";
-
-            $points_type_where = "{$table_name}.points_type IN ( {$points_type} )";
-        } else {
-            $points_type_where = "{$table_name}.points_type = '{$points_type}'";
-        }
-
-    }
-
-
+    $points_type_where = ct_build_where( $qv, 'points_type', 'points_type', 'string' );
+    
+    $post_type_where = str_replace( ' AND ', '', $post_type_where );
+    $points_type_where = str_replace( ' AND ', '', $points_type_where );
+    
     if( ! empty( $post_type_where ) && ! empty( $points_type_where ) ) {
 
         if( isset( $qv['force_types'] ) && $qv['force_types'] === true ) {
@@ -132,47 +95,14 @@ function gamipress_user_earnings_query_where( $where, $ct_query ) {
 
     }
 
-    if( isset( $qv['post_type__not_in'] ) && ! empty( $qv['post_type__not_in'] ) ) {
-
-        $post_type__not_in = $qv['post_type__not_in'];
-
-        if( is_array( $post_type__not_in ) ) {
-            $post_type__not_in = "'" . implode( "', '", $post_type__not_in ) . "'";
-
-            $where .= "AND {$table_name}.post_type NOT IN ( {$post_type__not_in} ) ";
-        } else {
-            $where .= "AND {$table_name}.post_type != '{$post_type__not_in}' ";
-        }
-
-    }
+    // Post type NOT IN
+    $where .= ct_build_where( $qv, 'post_type__not_in', 'post_type', 'string', '!=', 'NOT IN' );
 
     // Include
-    if( isset( $qv['user_earning__in'] ) && ! empty( $qv['user_earning__in'] ) ) {
-
-        if( is_array( $qv['user_earning__in'] ) ) {
-            $include = implode( ", ", $qv['user_earning__in'] );
-        } else {
-            $include = $qv['user_earning__in'];
-        }
-
-        if( ! empty( $include ) ) {
-            $where .= " AND {$table_name}.user_earning_id IN ( {$include} )";
-        }
-    }
+    $where .= ct_build_where( $qv, 'user_earning__in', 'user_earning_id', 'integer' );
 
     // Exclude
-    if( isset( $qv['user_earning__not_in'] ) && ! empty( $qv['user_earning__not_in'] ) ) {
-
-        if( is_array( $qv['user_earning__not_in'] ) ) {
-            $exclude = implode( ", ", $qv['user_earning__not_in'] );
-        } else {
-            $exclude = $qv['user_earning__not_in'];
-        }
-
-        if( ! empty( $exclude ) ) {
-            $where .= " AND {$table_name}.user_earning_id NOT IN ( {$exclude} )";
-        }
-    }
+    $where .= ct_build_where( $qv, 'user_earning__not_in', 'user_earning_id', 'integer', '!=', 'NOT IN' );
 
     // Since
     if( isset( $qv['since'] ) ) {
@@ -226,14 +156,22 @@ function gamipress_user_earnings_query_where( $where, $ct_query ) {
 
     // Parent post type
     if( isset( $qv['parent_post_type'] ) && ! empty( $qv['parent_post_type'] ) ) {
-        $parent_post_type = $qv['parent_post_type'];
 
-        if( is_array( $parent_post_type ) ) {
-            $parent_post_type = "'" . implode( "', '", $parent_post_type ) . "'";
+        if( is_array( $qv['parent_post_type'] ) ) {
+            // Sanitize
+            $parent_post_types = array_values( array_filter( array_map( 'sanitize_text_field', $qv['parent_post_type'] ) ) );
 
-            $where .= " OR ppt.meta_value IN ( {$parent_post_type} )";
+            if( ! empty( $parent_post_types ) ) {
+                $placeholders = implode( ', ', array_fill( 0, count( $parent_post_types ), '%s' ) );
+                $where .= $wpdb->prepare( " OR ppt.meta_value IN ( {$placeholders} )", $parent_post_types );
+            }
         } else {
-            $$where .= " OR ppt.meta_value = '{$parent_post_type}'";
+            // Sanitize
+            $parent_post_type = sanitize_text_field( $qv['parent_post_type'] );
+
+            if( ! empty( $parent_post_type ) ) {
+                $where .= $wpdb->prepare( " OR ppt.meta_value = %s", $parent_post_type );
+            }
         }
     }
 
@@ -267,7 +205,7 @@ function gamipress_user_earnings_query_join( $join, $ct_query ) {
     $qv = $ct_query->query_vars;
 
     // Parent post type
-    if( isset( $qv['parent_post_type'] ) ) {
+    if( isset( $qv['parent_post_type'] ) && ! empty( $qv['parent_post_type'] ) ) {
         $join .= " LEFT JOIN {$meta_table_name} ppt ON ( ppt.user_earning_id = {$table_name}.user_earning_id AND ppt.meta_key = '_gamipress_parent_post_type' )";
     }
 
@@ -363,14 +301,27 @@ function gamipress_user_earnings_query_group_by( $groupby, $ct_query ) {
     // Shorthand
     $qv = $ct_query->query_vars;
 
-    // Check if 'groupby' has been passed to the query
-    if( isset( $qv['groupby'] ) && ! empty( $qv['groupby'] ) ) {
+    if ( isset( $qv['groupby'] ) && ! empty( $qv['groupby'] ) ) {
 
-        $groupby = $qv['groupby'];
+        $safe = gamipress_sanitize_sql_expression_list(
+            $qv['groupby'],
+            array(
+                'user_earning_id', 'user_id', 'post_id', 'post_type',
+                'points', 'points_type', 'date',
+                // with an alias, if the query uses one (check the actual alias in the query):
+                'l.user_earning_id', 'l.user_id', 'l.post_id', 'l.post_type',
+                'l.points', 'l.points_type', 'l.date',
+            ),
+            array( 'DAY', 'MONTH', 'YEAR', 'WEEK', 'DATE', 'HOUR' )
+        );
 
+        if ( $safe !== '' ) {
+            $groupby = $safe;
+        }
+        // If it does not validate, the default $groupby is retained.
     }
 
-    return $groupby;
+return $groupby;
 
 }
 add_filter( 'ct_query_groupby', 'gamipress_user_earnings_query_group_by', 10, 2 );
@@ -414,21 +365,21 @@ function gamipress_manage_user_earnings_columns( $columns = array() ) {
     } else if( $pagenow === 'admin.php' ) {
 
         // admin.php is for the user earnings screen
-        $columns['name']    = __( 'Name', 'gamipress' );
+        $columns['name']    = __( 'Title', 'gamipress' );
         $columns['user_id'] = __( 'User', 'gamipress' );
         $columns['points']  = __( 'Points', 'gamipress' );
         $columns['date']    = __( 'Date', 'gamipress' );
 
     } else {
 
-        $columns['name']    = __( 'Name', 'gamipress' );
+        $columns['name']    = __( 'Title', 'gamipress' );
         $columns['points']  = __( 'Points', 'gamipress' );
         $columns['date']    = __( 'Date', 'gamipress' );
 
     }
 
     if( current_user_can( gamipress_get_manager_capability() ) ) {
-        $columns['action'] = __( 'Action', 'gamipress' );
+        $columns['action'] = __( 'Actions', 'gamipress' );
     }
 
     return $columns;
@@ -482,7 +433,7 @@ function gamipress_user_earnings_views_field_labels( $field_labels = array() ) {
     }
 
     $field_labels['points-award'] = __( 'Points Awards', 'gamipress' );
-        $field_labels['points-deduct'] = __( 'Points Deducts', 'gamipress' );
+        $field_labels['points-deduct'] = __( 'Points Deductions', 'gamipress' );
 
     foreach( gamipress_get_rank_types() as $type => $data ) {
         $field_labels[$type] = $data['plural_name'];
@@ -513,6 +464,7 @@ function gamipress_user_earnings_get_list_views( $views = array() ) {
 
     // Get the number of entries per each different field value
     $results = $wpdb->get_results( "SELECT {$field_id}, COUNT( * ) AS num_entries FROM {$ct_table->db->table_name} GROUP BY {$field_id}", ARRAY_A );
+    
     $counts  = array();
 
     // Loop them to build the counts array
@@ -581,7 +533,7 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
                         <?php echo gamipress_get_achievement_post_thumbnail( $parent_achievement->ID, array( 32, 32 ) ); ?>
 
                         <?php // Step title ?>
-                        <strong><?php echo gamipress_get_post_field( 'post_title', $user_earning->post_id ); ?></strong>
+                        <strong><?php echo $user_earning->title; ?></strong>
                         <br>
 
                         <?php // Step relationship details ?>
@@ -597,7 +549,7 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
                         <?php echo gamipress_get_points_type_thumbnail( $points_type->ID, array( 32, 32 ) ); ?>
 
                         <?php // Points award title ?>
-                        <strong><?php echo gamipress_get_post_field( 'post_title', $user_earning->post_id ); ?></strong>
+                        <strong><?php echo $user_earning->title; ?></strong>
                         <br>
 
                         <?php // Points award relationship details ?>
@@ -612,7 +564,7 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
                         <?php echo gamipress_get_points_type_thumbnail( $points_type->ID, array( 32, 32 ) ); ?>
 
                         <?php // Points deduct title ?>
-                        <strong><?php echo gamipress_get_post_field( 'post_title', $user_earning->post_id ); ?></strong>
+                        <strong><?php echo $user_earning->title; ?></strong>
                         <br>
 
                         <?php // Points deduct relationship details ?>
@@ -627,7 +579,7 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
                         <?php echo gamipress_get_rank_post_thumbnail( $rank->ID, array( 32, 32 ) ); ?>
 
                         <?php // Rank requirement title ?>
-                        <strong><?php echo gamipress_get_post_field( 'post_title', $user_earning->post_id ); ?></strong>
+                        <strong><?php echo $user_earning->title; ?></strong>
                         <br>
 
                         <?php // Rank relationship details ?>
@@ -720,7 +672,7 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
                 // For points deducts turn amount to negative
                 if( $user_earning->post_type === 'points-deduct' && $points > 0 ) {
                     $negative_points = $points * -1;
-                    echo gamipress_format_points( $negative_points, $user_earning->points_type );;
+                    echo gamipress_format_points( $negative_points, $user_earning->points_type );
                 } else {
                     echo gamipress_format_points( $points, $user_earning->points_type );
                 }
@@ -753,6 +705,12 @@ function gamipress_manage_user_earnings_custom_column( $column_name, $object_id 
 
             <span class="delete"><a class="error gamipress-revoke-user-earning" href="<?php echo esc_url( wp_nonce_url( $revoke_url, 'gamipress_revoke_achievement' ) ); ?>"><?php _e( 'Revoke Award', 'gamipress' ); ?></a></span>
 
+            <?php if( gamipress_is_achievement( $user_earning->post_id ) || gamipress_is_rank( $user_earning->post_id ) ) : ?>
+                <?php $credential_url = gamipress_get_credential_url( $user_earning ); ?>
+                <br>
+                <a class="gamipress-credential-link" href="<?php echo esc_url( $credential_url ); ?>" target="_blank"><?php _e( 'View Credential', 'gamipress' ); ?></a>
+            <?php endif; ?>
+
             <?php
             break;
     }
@@ -773,3 +731,17 @@ function gamipress_user_earnings_row_actions( $row_actions, $object ) {
     return array();
 }
 add_filter( 'gamipress_user_earnings_row_actions', 'gamipress_user_earnings_row_actions', 10, 2 );
+
+// CT Ajax List
+// Override ajax list capability
+add_filter( 'ct_ajax_list_table_gamipress_user_earnings_capability', 'gamipress_get_manager_capability' );
+
+// Parse query args
+function ct_ajax_list_table_gamipress_user_earnings_query_args( $query_args ) {
+
+    $query_args = gamipress_sanitize_query_args( $query_args, gamipress_user_earnings_query_vars_rules() );
+
+    return $query_args;
+
+}
+add_filter( 'ct_ajax_list_table_gamipress_user_earnings_query_args', 'ct_ajax_list_table_gamipress_user_earnings_query_args' );

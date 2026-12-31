@@ -28,7 +28,8 @@ function gamipress_import_export_points_tool_meta_boxes( $meta_boxes ) {
 
             'export_points_points_types' => array(
                 'name' => __( 'Points Types To Export', 'gamipress' ),
-                'desc' => __( 'Choose the points types to export.', 'gamipress' ),
+                'tooltip'   => __( 'Choose the points types to export.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'multicheck',
                 'classes' => 'gamipress-switch',
                 'options_cb' => 'gamipress_options_cb_points_types',
@@ -36,7 +37,8 @@ function gamipress_import_export_points_tool_meta_boxes( $meta_boxes ) {
             ),
             'export_points_user_field' => array(
                 'name' => __( 'User Field', 'gamipress' ),
-                'desc' => __( 'Choose the field to display on user column.', 'gamipress' ),
+                'tooltip'   => __( 'Choose the field to display on user column.', 'gamipress' ),
+                'label_cb' => 'cmb_tooltip_label_cb',
                 'type' => 'select',
                 'options' => array(
                     'id'        => __( 'ID', 'gamipress' ),
@@ -347,11 +349,41 @@ function gamipress_import_export_points_tool_ajax_import() {
                 }
 
                 if( $deduct ) {
+
+                    $args['log_type'] = 'points_revoke';
+                    
                     // Deduct points to the user
                     gamipress_deduct_points_to_user( $user->ID, $current_points - $points, $points_type, $args );
+
+                    $points_type_data = gamipress_get_points_type( $points_type );
+
+                        // Insert the custom user earning
+                        gamipress_insert_user_earning( $user->ID, array(
+                            'title'	        => $args['reason'],
+                            'user_id'	    => $user->ID,
+                            'post_id'	    => $points_type_data['ID'],
+                            'post_type' 	=> 'points-type',
+                            'points'	    => $points * -1, // Add a negative amount
+                            'points_type'	=> $points_type,
+                            'date'	        => date( 'Y-m-d H:i:s', current_time( 'timestamp' ) ),
+                        ) );
+
                 } else {
                     // Award points to the user
                     gamipress_award_points_to_user( $user->ID, $points + $current_points, $points_type, $args );
+
+                    $points_type_data = gamipress_get_points_type( $points_type );
+
+                    // Insert the custom user earning
+                    gamipress_insert_user_earning( $user->ID, array(
+                        'title'	        => $args['reason'],
+                        'user_id'	    => $user->ID,
+                        'post_id'	    => $points_type_data['ID'],
+                        'post_type' 	=> 'points-type',
+                        'points'	    => $points,
+                        'points_type'	=> $points_type,
+                        'date'	        => date( 'Y-m-d H:i:s', current_time( 'timestamp' ) ),
+                    ) );
                 }
 
             }

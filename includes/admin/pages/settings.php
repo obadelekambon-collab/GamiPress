@@ -11,10 +11,9 @@ if( !defined( 'ABSPATH' ) ) exit;
 
 require_once GAMIPRESS_DIR . 'includes/admin/settings/general.php';
 require_once GAMIPRESS_DIR . 'includes/admin/settings/social.php';
-require_once GAMIPRESS_DIR . 'includes/admin/settings/style.php';
 require_once GAMIPRESS_DIR . 'includes/admin/settings/email.php';
-require_once GAMIPRESS_DIR . 'includes/admin/settings/logs.php';
 require_once GAMIPRESS_DIR . 'includes/admin/settings/network.php';
+require_once GAMIPRESS_DIR . 'includes/admin/settings/open-badges.php';
 
 /**
  * Register GamiPress Settings with Settings API.
@@ -186,9 +185,9 @@ function gamipress_get_settings_sections() {
             'title' => __( 'Emails', 'gamipress' ),
             'icon' => 'dashicons-email-alt',
         ),
-        'logs' => array(
-            'title' => __( 'Logs', 'gamipress' ),
-            'icon' => 'dashicons-editor-alignleft',
+        'openbadges' => array(
+            'title' => __( 'Open Badges', 'gamipress' ),
+            'icon' => 'dashicons-awards',
         ),
         'addons' => array(
             'title' => __( 'Add-ons', 'gamipress' ),
@@ -204,18 +203,5 @@ function gamipress_get_settings_sections() {
     }
 
     return apply_filters( 'gamipress_settings_sections', $gamipress_settings_sections );
-
-}
-
-/**
- * Get capability required for GamiPress administration.
- *
- * @since  1.0.0
- *
- * @return string User capability.
- */
-function gamipress_get_manager_capability() {
-
-    return gamipress_get_option( 'minimum_role', 'manage_options' );
 
 }

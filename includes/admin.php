@@ -10,7 +10,6 @@
 if( !defined( 'ABSPATH' ) ) exit;
 
 // Admin includes
-require_once GAMIPRESS_DIR . 'includes/admin/auto-update.php';
 require_once GAMIPRESS_DIR . 'includes/admin/contextual-help.php';
 require_once GAMIPRESS_DIR . 'includes/admin/dashboard.php';
 require_once GAMIPRESS_DIR . 'includes/admin/debug.php';
@@ -25,13 +24,11 @@ require_once GAMIPRESS_DIR . 'includes/admin/upgrades.php';
 
 // Admin pages
 require_once GAMIPRESS_DIR . 'includes/admin/pages/dashboard.php';
-require_once GAMIPRESS_DIR . 'includes/admin/pages/support.php';
-require_once GAMIPRESS_DIR . 'includes/admin/pages/add-ons.php';
-require_once GAMIPRESS_DIR . 'includes/admin/pages/assets.php';
-require_once GAMIPRESS_DIR . 'includes/admin/pages/licenses.php';
-require_once GAMIPRESS_DIR . 'includes/admin/pages/settings.php';
+require_once GAMIPRESS_DIR . 'includes/admin/pages/badge-builder.php';
 require_once GAMIPRESS_DIR . 'includes/admin/pages/tools.php';
-
+require_once GAMIPRESS_DIR . 'includes/admin/pages/settings.php';
+require_once GAMIPRESS_DIR . 'includes/admin/pages/licenses.php';
+require_once GAMIPRESS_DIR . 'includes/admin/pages/add-ons.php';
 /**
  * Add custom GamiPress body classes
  *
@@ -111,9 +108,10 @@ add_action( 'admin_menu', 'gamipress_admin_menu' );
 function gamipress_admin_menu_fix( $parent_file ) {
 
     global $submenu;
-
+    
+  
     if( isset( $submenu['gamipress'] ) && is_array( $submenu['gamipress'] ) ) {
-
+    
         // Loop all the GamiPress submenus
         foreach( $submenu['gamipress'] as $i => $menu ) {
 
@@ -126,6 +124,20 @@ function gamipress_admin_menu_fix( $parent_file ) {
 
         }
 
+        if( isset( $submenu['gamipress'][7] )
+            && isset( $submenu['gamipress'][8] )
+            && isset( $submenu['gamipress'][9] ) ) {
+
+            // Reorder licenses, tools & settings
+            $licenses = $submenu['gamipress'][7];
+            $tools = $submenu['gamipress'][8];
+            $settings = $submenu['gamipress'][9];
+
+            $submenu['gamipress'][7] = $tools;
+            $submenu['gamipress'][8] = $settings;
+            $submenu['gamipress'][9] = $licenses;
+
+        }
     }
 
     return $parent_file;
@@ -143,48 +155,96 @@ function gamipress_admin_submenu() {
     // Set minimum role setting for menus
     $minimum_role = gamipress_get_manager_capability();
 
-    // GamiPress sub menus
-    add_submenu_page( 'gamipress', __( 'Help / Support', 'gamipress' ), __( 'Help / Support', 'gamipress' ), $minimum_role, 'gamipress_help_support', 'gamipress_help_support_page' );
-    add_submenu_page( 'gamipress', __( 'Add-ons', 'gamipress' ), __( 'Add-ons', 'gamipress' ), $minimum_role, 'gamipress_add_ons', 'gamipress_add_ons_page' );
-    add_submenu_page( 'gamipress', __( 'Assets', 'gamipress' ), __( 'Assets', 'gamipress' ), $minimum_role, 'gamipress_assets', 'gamipress_assets_page' );
+    // Assets sub menu
+    add_submenu_page( 'gamipress', __( 'Badge Builder', 'gamipress' ), __( 'Badge Builder', 'gamipress' ), $minimum_role, 'gamipress_badge_builder', 'gamipress_badge_builder_page' );
+
 
 }
 add_action( 'admin_menu', 'gamipress_admin_submenu', 12 );
 
-/**
- * Add Clear Cache submenu
- *
- * @since 2.1.2
- */
-function gamipress_clear_cache_admin_submenu() {
-
+function gamipress_admin_addons_submenu() {
     // Set minimum role setting for menus
     $minimum_role = gamipress_get_manager_capability();
 
-    add_submenu_page( 'gamipress', __( 'Clear Cache', 'gamipress' ), __( 'Clear Cache', 'gamipress' ), $minimum_role, admin_url( 'admin.php?page=gamipress&gamipress-action=clear_cache' ), null );
-
+    // Add-ons sub menu
+    add_submenu_page( 'gamipress', __( 'Add-ons', 'gamipress' ), __( 'Add-ons', 'gamipress' ), $minimum_role, 'gamipress_add_ons', 'gamipress_add_ons_page' );
 }
-add_action( 'admin_menu', 'gamipress_clear_cache_admin_submenu', 13 );
+add_action( 'admin_menu', 'gamipress_admin_addons_submenu', 15 );
 
 /**
- * Add Try AutomatorWP submenu
+ * Helper function to get the try of the day
  *
- * @since 2.0.0
+ * @since 1.0.0
+ *
+ * @return array|false
  */
-function gamipress_try_automatorwp_admin_submenu() {
+function gamipress_get_try_option() {
 
-    if( class_exists( 'AutomatorWP' ) ) {
-        return;
+    $options = array();
+
+    if( ! class_exists( 'AutomatorWP' ) ) {
+        $options[] = array(
+            'label' => __( 'Try AutomatorWP!', 'gamipress' ),
+            'slug' => 'automatorwp'
+        );
     }
 
-    // Set minimum role setting for menus
+    if( ! class_exists( 'ShortLinksPro' ) ) {
+        $options[] = array(
+            'label' => __( 'Try ShortLinks Pro!', 'gamipress' ),
+            'slug' => 'shortlinkspro'
+        );
+    }
+
+    if( ! class_exists( 'BBForms' ) ) {
+        $options[] = array(
+            'label' => __( 'Try BBForms!', 'gamipress' ),
+            'slug' => 'bbforms'
+        );
+    }
+
+    if( ! class_exists( 'WhatAvatar' ) ) {
+        $options[] = array(
+            'label' => __( 'Try WhatAvatar!', 'gamipress' ),
+            'slug' => 'whatavatar'
+        );
+    }
+
+    $count = count( $options );
+
+    // Bail if no options found
+    if( $count === 0 ) return false;
+
+    $day = absint( gmdate( 'd' ) );
+    $index = $day % $count;
+
+    if( ! isset( $options[ $index ] ) ) {
+        $index = 0;
+    }
+
+    return $options[ $index ];
+
+}
+
+/**
+ * Add Try submenu
+ *
+ * @since 1.0.0
+ */
+function gamipress_try_admin_submenu() {
+
+    $option = gamipress_get_try_option();
+
+    if( ! $option ) return;
+
+    // Set minimum role for menu
     $minimum_role = gamipress_get_manager_capability();
 
     $badge = '<span class="gamipress-admin-menu-badge">' . __( 'New', 'gamipress' ) . '</span>';
 
-    add_submenu_page( 'gamipress', __( 'Try AutomatorWP!', 'gamipress' ), __( 'Try AutomatorWP!', 'gamipress' ) . $badge, $minimum_role, 'https://wordpress.org/plugins/automatorwp/', null );
+    add_submenu_page( 'gamipress', $option['label'], $option['label'] . $badge, $minimum_role, 'https://wordpress.org/plugins/' . $option['slug'] . '/', null );
 }
-add_action( 'admin_menu', 'gamipress_try_automatorwp_admin_submenu', 9999 );
+add_action( 'admin_menu', 'gamipress_try_admin_submenu', 9999 );
 
 /**
  * Helper funtion to meet if should show the admin bar menu
@@ -204,9 +264,7 @@ function gamipress_show_admin_bar_menu() {
     }
 
     // Bail if admin bar menu disabled
-    if( (bool) gamipress_get_option( 'disable_admin_bar_menu', false ) ) {
-        return false;
-    }
+    if( ! (bool) gamipress_get_option( 'admin_bar', false ) ) return false;
 
     return true;
 
@@ -395,36 +453,12 @@ function gamipress_admin_bar_submenu( $wp_admin_bar ) {
         return;
     }
 
-    // Help / Support
+    // Badge Builder
     $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-support',
-        'title'  => __( 'Help / Support', 'gamipress' ),
+        'id'     => 'gamipress-badge-builder',
+        'title'  => __( 'Badge Builder', 'gamipress' ),
         'parent' => 'gamipress',
-        'href'   => admin_url( 'admin.php?page=gamipress_help_support' )
-    ) );
-
-    // Add-ons
-    $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-add-ons',
-        'title'  => __( 'Add-ons', 'gamipress' ),
-        'parent' => 'gamipress',
-        'href'   => admin_url( 'admin.php?page=gamipress_add_ons' )
-    ) );
-
-    // Assets
-    $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-assets',
-        'title'  => __( 'Assets', 'gamipress' ),
-        'parent' => 'gamipress',
-        'href'   => admin_url( 'admin.php?page=gamipress_assets' )
-    ) );
-
-    // Licenses
-    $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-licenses',
-        'title'  => __( 'Licenses', 'gamipress' ),
-        'parent' => 'gamipress',
-        'href'   => admin_url( 'admin.php?page=gamipress_licenses' )
+        'href'   => admin_url( 'admin.php?page=gamipress_badge_builder' )
     ) );
 
     // Tools
@@ -443,47 +477,58 @@ function gamipress_admin_bar_submenu( $wp_admin_bar ) {
         'href'   => admin_url( 'admin.php?page=gamipress_settings' )
     ) );
 
-    // Clear cache
+    // Licenses
     $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-clear-cache',
-        'title'  => __( 'Clear Cache', 'gamipress' ),
+        'id'     => 'gamipress-licenses',
+        'title'  => __( 'Licenses', 'gamipress' ),
         'parent' => 'gamipress',
-        'href'   => admin_url( 'admin.php?page=gamipress&gamipress-action=clear_cache' )
+        'href'   => admin_url( 'admin.php?page=gamipress_licenses' )
+    ) );
+
+    // Add-ons
+    $wp_admin_bar->add_node( array(
+        'id'     => 'gamipress-add-ons',
+        'title'  => __( 'Add-ons', 'gamipress' ),
+        'parent' => 'gamipress',
+        'href'   => admin_url( 'admin.php?page=gamipress_add_ons' )
     ) );
 
 }
 add_action( 'admin_bar_menu', 'gamipress_admin_bar_submenu', 999 );
 
 /**
- * Add Try AutomatorWP admin bar submenu
+ * Add Try admin bar submenu
  *
- * @since 2.0.0
+ * @since 1.0.0
  *
  * @param object $wp_admin_bar The WordPress toolbar object
  */
-function gamipress_try_automatorwp_admin_bar_submenu( $wp_admin_bar ) {
+function gamipress_try_admin_bar_submenu( $wp_admin_bar ) {
+
+    // Bail if current user can't manage
+    if ( ! current_user_can( gamipress_get_manager_capability() ) ) {
+        return;
+    }
 
     // Bail if admin bar menu disabled
-    if( ! gamipress_show_admin_bar_menu() ) {
-        return;
-    }
+    if( ! (bool) gamipress_get_option( 'admin_bar', false ) ) return false;
 
-    if( class_exists( 'AutomatorWP' ) ) {
-        return;
-    }
+    $option = gamipress_get_try_option();
+
+    if( ! $option ) return;
 
     $badge = '<span class="gamipress-admin-menu-badge">' . __( 'New', 'gamipress' ) . '</span>';
 
     // Try AutomatorWP
     $wp_admin_bar->add_node( array(
-        'id'     => 'gamipress-try-automatorwp',
-        'title'  => __( 'Try AutomatorWP!', 'gamipress' ) . $badge,
+        'id'     => 'gamipress-try',
+        'title'  => $option['label'] . $badge,
         'parent' => 'gamipress',
-        'href'   => 'https://wordpress.org/plugins/automatorwp/'
+        'href'   => 'https://wordpress.org/plugins/' . $option['slug'] . '/'
     ) );
 
 }
-add_action( 'admin_bar_menu', 'gamipress_try_automatorwp_admin_bar_submenu', 999 );
+add_action( 'admin_bar_menu', 'gamipress_try_admin_bar_submenu', 999 );
 
 /**
  * Register our custom columns
@@ -523,6 +568,12 @@ function gamipress_posts_columns( $posts_columns, $post_type ) {
     $chunks[0]['plural_name']   = __( 'Plural Name', 'gamipress' );
     $chunks[0]['post_name']     = __( 'Slug', 'gamipress' );
 
+    if( $post_type === 'achievement-type' ) {
+        $chunks[0]['posts_count']     = __( 'Achievements', 'gamipress' );
+    } else if( $post_type === 'rank-type' ) {
+        $chunks[0]['posts_count']     = __( 'Ranks', 'gamipress' );
+    }
+
     return call_user_func_array( 'array_merge', $chunks );
 }
 add_filter( 'manage_posts_columns', 'gamipress_posts_columns', 10, 2 );
@@ -538,6 +589,8 @@ add_filter( 'manage_posts_columns', 'gamipress_posts_columns', 10, 2 );
  */
 function gamipress_posts_custom_columns( $column_name, $post_id ) {
 
+    global $wpdb;
+
     if( ! in_array( gamipress_get_post_type( $post_id ), array( 'points-type', 'achievement-type', 'rank-type' ) ) ) {
         return;
     }
@@ -552,18 +605,27 @@ function gamipress_posts_custom_columns( $column_name, $post_id ) {
                     get_edit_post_link( $post_id ),
                     /* translators: %s: post title */
                     esc_attr( sprintf( __( '&#8220;%s&#8221; (Edit)' ), get_post_field( 'post_title', $post_id ) ) ),
-                    get_the_post_thumbnail( $post_id, array( 32, 32 ) )
+                    gamipress_get_the_post_thumbnail( $post_id, array( 32, 32 ) )
                 );
             } else {
-                echo get_the_post_thumbnail( $post_id, array( 32, 32 ) );
+                echo gamipress_get_the_post_thumbnail( $post_id, array( 32, 32 ) );
             }
 
             break;
         case 'plural_name':
-            echo gamipress_get_post_meta( $post_id, '_gamipress_plural_name' );
+            echo esc_html( gamipress_get_post_meta( $post_id, '_gamipress_plural_name' ) );
             break;
         case 'post_name':
-            echo get_post_field( 'post_name', $post_id );
+            echo esc_html( gamipress_get_post_field( 'post_name', $post_id ) );
+            break;
+        case 'posts_count':
+            $posts = GamiPress()->db->posts;
+            $post_type = gamipress_get_post_field( 'post_name', $post_id );
+
+            $count = absint( $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$posts} WHERE post_type = %s", $post_type ) ) );
+            $url = admin_url( 'edit.php?post_type=' . $post_type );
+
+            echo '<a href="' . esc_attr( $url ) . '">' . esc_html( $count ) . '</a>';
             break;
     }
 }
@@ -718,9 +780,9 @@ function gamipress_admin_footer_text( $footer_text ) {
                 || $_GET['page'] === 'gamipress_logs'
                 || $_GET['page'] === 'edit_gamipress_logs'
                 || $_GET['page'] === 'gamipress_add_ons'
-                || $_GET['page'] === 'gamipress_assets'
-                || $_GET['page'] === 'gamipress_help_support'
+                || $_GET['page'] === 'gamipress_badge_builder'
                 || $_GET['page'] === 'gamipress_tools'
+                || $_GET['page'] === 'gamipress'
             )
         )
     ) {

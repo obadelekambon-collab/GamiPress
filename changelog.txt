@@ -1,5 +1,1343 @@
 == Changelog ==
 
+= 7.9.9.7 =
+
+* **Improvements**
+* Improved CSS compatibility between CMB2 & WP 7.1
+
+= 7.9.9.6 =
+
+* **Bug Fixes**
+* Fixed vulnerability on Youtube and Vimeo integrations.
+
+= 7.9.9.5 =
+
+* **New Features**
+* WooCommerce: New event: Subscription active for a number of months.
+* WooCommerce: New event: Specific subscription active for a number of months.
+
+= 7.9.9.4 =
+
+* **New Features**
+* BuddyBoss: New event: Get a reply deleted from an activity post.
+* BuddyBoss: New event: Delete a reply in a comment in a group.
+* BuddyBoss: New event: Delete a reply in a comment in a specific group.
+* BuddyBoss: New event: Get a reply in a comment deleted in a group.
+* BuddyBoss: New event: Get a reply in a comment deleted in a specific group.
+
+= 7.9.9.3 =
+
+* **New Features**
+* FluentCommunity: New event: Complete any lesson.
+* FluentCommunity: New event: Complete a specific lesson.
+* Tutor LMS: New event: Submit an assignment.
+* Tutor LMS: New event: Submit a specific assignment.
+* Tutor LMS: New event: Successfully pass an assignment.
+* Tutor LMS: New event: Successfully pass a specific assignment.
+* Tutor LMS: New event: Fail an assignment.
+* Tutor LMS: New event: Fail a specific assignment.
+
+= 7.9.9.2 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.9.9.1 =
+
+* **Bug Fixes**
+* Fixed visibility issue on credentials links.
+
+= 7.9.9 =
+
+* **New Features**
+* Added the brand new "Credentials" feature!
+* Users can now share credential links from earned achievements & ranks!
+* Social links now uses the new credentials links.
+* Credential links can be found on user earnings & single pages.
+* BuddyBoss: New event: Publish only text in an activity post
+* **Improvements**
+* Cached several queries for performance.
+
+= 7.9.8 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.9.7 =
+
+* **Improvements**
+* Improved recounting tool to support post of a type event for published posts.
+* Improved event selector searcher.
+* CSS improvement.
+
+= 7.9.6 =
+
+* **Improvements**
+* Improved filter related to User Earnings.
+
+= 7.9.5 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.9.4 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.9.3 =
+
+* **Improvements**
+* Style improvements to match with WordPress 7.0.
+* Fixed deprecated function notice.
+
+= 7.9.2 =
+
+* **Bug Fixes**
+* Fix notice for review.
+
+= 7.9.1 =
+
+* **Improvements**
+* Code cleaning to avoid displaying debug messages.
+* BuddyBoss: Improved check for events that publish activities containing attachments.
+
+= 7.9.0 =
+
+* **Improvements**
++ Style improvements to match with WordPress 7.0.
+
+= 7.8.9 =
+
+* **New Features**
+* New integration: AffiliatePress.
+* AffiliatePress: New event: Become as affiliate.
+* AffiliatePress: New event: Earn a commission.
+* AffiliatePress: New event: Get a generated payment.
+* New integration: BookingPress.
+* BookingPress: New event: Register as a customer.
+* BookingPress: New event: Book an appointment for a service.
+* BookingPress: New event: Book an appointment for a specific service.
+* BookingPress: New event: Approve an appointment for a service.
+* BookingPress: New event: Approve an appointment for a specific service.
+* BookingPress: New event: Reject an appointment for a service.
+* BookingPress: New event: Reject an appointment for for a specific service.
+* BookingPress: New event: Cancel an appointment for a service.
+* BookingPress: New event: Cancel an appointment for a specific service.
+* BookingPress: New event: An appointment is set to pending for a service.
+* BookingPress: New event: An appointment is set to pending for a specific service.
+* New integration: Mail Mint.
+* Mail Mint: New event: A tag added.
+* Mail Mint: New event: Specific tag added.
+* Mail Mint: New event: Added to a list.
+* Mail Mint: New event: Added to a specific list.
+* Mail Mint: New event: A tag removed.
+* Mail Mint: New event: Specific tag removed.
+* Mail Mint: New event: Removed from a list.
+* Mail Mint: New event: Removed from specific list.
+* Mail Mint: New event: Submit a form.
+* Mail Mint: New event: Submit a specific form.
+* Mail Mint: New event: Register as a contact.
+* WooCommerce: New event: Purchase a specific subscription variation of a product.
+* WooCommerce: New event: Renew a specific subscription variation of a product.
+* WooCommerce: New event: Cancel a specific subscription variation of a product.
+* WooCommerce: New event: Specific subscription variation of a product expires.
+
+= 7.8.8 =
+
+* **Improvements**
+* Improved security in some ajax requests.
+
+= 7.8.7 =
+
+* **Improvements**
+* Prevent PHP warnings when site can not connect with gamipress.com.
+* Make BuddyPress and BuddyBoss tabs more extensible.
+* Make earners queries more extensible.
+
+= 7.8.6 =
+
+* **New Features**
+* New integration: FluentCart.
+* FluentCart: Make a new purchase.
+* FluentCart: Purchase a product.
+* FluentCart: Purchase a specific product.
+* FluentCart: Refund fully a purchase.
+* FluentCart: Refund partially a purchase.
+* FluentCart: Activate a subscription.
+* FluentCart: Activate a subscription of a specific product.
+* FluentCart: Cancel a subscription.
+* FluentCart: Cancel a subscription of a specific product.
+* FluentCart: Renew a subscription.
+* FluentCart: Renew a subscription of a specific product.
+* New tool: Bulk Award/Revoke Requirements.
+
+= 7.8.5 =
+
+* **Improvements**
+* Ensure a default option for the points type HTML display.
+
+= 7.8.4 =
+
+* **New Features**
+* New options to define the points type HTML display.
+* New achievements and ranks column on types dashboard.
+
+= 7.8.3 =
+
+* **Bug Fixes**
+* Fixed REST API incorrect json format error.
+* **Developers**
+* New functions to meet the requirements count of a reward.
+
+= 7.8.2 =
+
+* **Improvements**
+* Fixed PHP Deprecated: strip_tags() notice for newer versions of PHP.
+* **Bug Fixes**
+* Fixed bug related to manually points revokation.
+
+= 7.8.1 =
+
+* **New Features**
+* New integration: Brizy.
+* Brizy: New event: Submit a form.
+* Brizy: New event: Submit a specific form.
+* Brizy: New event: Submit a specific field value.
+* Brizy: New event: Submit a specific field value on a specific form.
+
+= 7.8.0 =
+
+* **Improvements**
+* Improvements to the add-ons and dashboard screens for GamiPress PRO.
+* **Bug Fixes**
+* Fixed bug related to rank deletion.
+
+= 7.7.2 =
+
+* **New Features**
+* FluentCommunity: New event: Attempt any quiz.
+* FluentCommunity: New event: Attempt a specific quiz.
+* FluentCommunity: New event: Pass any quiz.
+* FluentCommunity: New event: Pass a specific quiz.
+* FluentCommunity: New event: Fail any quiz.
+* FluentCommunity: New event: Fail a specific quiz.
+
+= 7.7.1 =
+
+* **Improvements**
+* Elementor: Added a dedicated category for GamiPress widgets.
+* **New Features**
+* Presto Player: New event: Watch a video from a specific platform.
+
+= 7.7.0 =
+
+* **New Features**
+* Added our brand new Badge Builder!
+
+= 7.6.9 =
+
+* **New Features**
+* ARMember: New event: Renew any membership plan.
+* ARMember: New event: Renew a specific membership plan.
+* **Improvements**
+* Added points and points type tags in achievement email templates.
+
+= 7.6.8 =
+
+* **Improvements**
+* BuddyBoss: Improved display of GamiPress items in the News Feed.
+
+= 7.6.7 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.6.6 =
+
+* **New Features**
+* New integration: SureMembers.
+* SureMembers: Added to any access group.
+* SureMembers: Added to a specific access group.
+* SureMembers: Removed from any access group.
+* SureMembers: Removed from a specific access group.
+
+= 7.6.5 =
+
+* **Improvements**
+* Performed migration of blocks to API version 3.
+* Added filter for arguments in templates.
+
+= 7.6.4 =
+
+* **Bug Fixes**
+* Fixed vulnerability related to gamipress_logs shortcode.
+
+= 7.6.3 =
+
+* **Bug Fixes**
+* Fixed Warning related to menus in multisite.
+
+= 7.6.2 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.6.1 =
+
+* **Bug Fixes**
+* Minor fix.
+
+= 7.6.0 =
+
+* **Bug Fixes**
+* Fixed vulnerability.
+
+= 7.5.9 =
+
+* **New Features**
+* LearnDash: New event: Review any course.
+* LearnDash: New event: Review a specific course.
+
+= 7.5.8 =
+
+* **Developer Notes**
+* Tested with WordPress 6.9.
+
+= 7.5.7 =
+
+* **Bug Fixes**
+* Links fixed in Add-ons section.
+
+= 7.5.6 =
+
+* **Improvements**
+* Improved dashboard information.
+* Added tooltip library to improve descriptions.
+* **Bug Fixes**
+* Sensei LMS: Fixed bug related to enrollment event.
+
+= 7.5.5 =
+
+* **New Features**
+* New integration: Eventin.
+* Eventin: Purchase a ticket for any event.
+* Eventin: Purchase a ticket for specific event.
+* Eventin: Create an event.
+* Eventin: Delete any event.
+* Eventin: Delete a specific event.
+* Eventin: Update any event.
+* Eventin: Update a specific event.
+
+= 7.5.4 =
+
+* **Improvements**
+* Improved add-ons section view.
+
+= 7.5.3 =
+
+* **New Features**
+* New integration: Asgaros Forum.
+* Asgaros Forum: Reply to a topic.
+* Asgaros Forum: Reply to a specific topic.
+* Asgaros Forum: Reply to a topic on a specific forum.
+* Asgaros Forum: Create a new topic.
+* Asgaros Forum: Create a new topic on a specific forum.
+* Asgaros Forum: Like a post.
+* Asgaros Forum: Like a post on a specific topic.
+* Asgaros Forum: Like a post on a specific forum.
+* Asgaros Forum: Get a like on a post.
+* Asgaros Forum: Dislike a post.
+* Asgaros Forum: Dislike a post on a specific topic.
+* Asgaros Forum: Dislike a post on a specific forum.
+* Asgaros Forum: Get a dislike on a post.
+* Asgaros Forum: Delete a reply.
+* Asgaros Forum: Delete a topic.
+* **New Features**
+* New integration: FluentBooking.
+* FluentBooking: Schedule a one-to-one meeting.
+* FluentBooking: Schedule a specific one-to-one meeting.
+* FluentBooking: Schedule one-to-one meeting with specific host.
+* FluentBooking: Cancel a one-to-one meeting.
+* FluentBooking: Cancel a specific one-to-one meeting.
+* FluentBooking: Cancel one-to-one meeting with specific host.
+* FluentBooking: Schedule a team meeting.
+* FluentBooking: Schedule a specific team meeting.
+* FluentBooking: Schedule team meeting with specific host.
+* FluentBooking: Cancel a team meeting.
+* FluentBooking: Cancel a specific team meeting.
+* FluentBooking: Cancel team meeting with specific host.
+
+= 7.5.2 =
+
+* **New Features**
+* New integration: BBForms.
+* BBForms: Submit a form.
+* BBForms: Submit a specific form.
+* BBForms: Submit a form of a category.
+* BBForms: Submit a form of a tag.
+* BBForms: Submit a specific field value.
+* BBForms: Submit a specific field value on a specific form.
+
+= 7.5.1 =
+
+* **Improvements**
+* Fixed typo.
+
+= 7.5.0 =
+
+* **Improvements**
+* Improved how to display add-on information.
+* Improved logs for points importation.
+* Fixed warning related to point type key when creating a new item.
+
+= 7.4.9 =
+
+* **Improvements**
+* ACF: Improved events when meta value is added first time.
+* Improved CT library.
+* Improved events Daily visit to avoid archives.
+
+= 7.4.8 =
+
+* **New Features**
+* H5P: Complete any interactive content of a tag.
+* H5P: Complete any interactive content at maximum score of a tag.
+* H5P: Complete any interactive content with a minimum score of a tag.
+* H5P: Complete any interactive content with a maximum score of a tag.
+* H5P: Complete any interactive content on a range of scores of a tag.
+* H5P: Complete any interactive content with a minimum percentage score of a tag.
+* H5P: Complete any interactive content with a maximum percentage score of a tag.
+* H5P: Complete any interactive content on a range of percentages scores of a tag.
+
+= 7.4.7 =
+
+* **Improvements**
+* Advanced Ads: Support to Advanced Ads latest version.
+* Improved ajax functions to get Achievements and Ranks.
+
+= 7.4.6 =
+
+* **Improvements**
+* Improved load text.
+* **Bug Fixes**
+* Vulnerability Fixed.
+
+= 7.4.5 =
+
+* **Improvements**
+* ACF: Improved query for ACF events.
+
+= 7.4.4 =
+
+* **New Features**
+* New integration: ShortLinks Pro.
+* ShortLinks Pro: User clicks a link.
+* ShortLinks Pro: User clicks a specific link.
+* ShortLinks Pro: User clicks a link of a category.
+* ShortLinks Pro: User clicks a link of a tag.
+
+= 7.4.3 =
+
+* **Improvements**
+* Improved hook related to triggers.
+
+= 7.4.2 =
+
+* **Improvements**
+* Improved administration roles.
+
+= 7.4.1 =
+
+* **Improvements**
+* Added hook to extend funcion related to requirement deletions.
+
+= 7.4.0 =
+
+* **Bug Fixes**
+* BuddyBoss: Fixed bug related to tabs.
+
+= 7.3.9 =
+
+* **Bug Fixes**
+* Easy Affiliate: Fixed bug related to events.
+* Autonami: Fixed bug related to contacts who are not WordPress users.
+
+= 7.3.8 =
+
+* **Improvements**
+* Fixed vulnerability related to logs shortcode.
+
+= 7.3.7 =
+
+* **Improvements**
+* Improved CSS.
+* Fixed vulnerability.
+* Improvement settings for minimum role to administer GamiPress.
+* Fixed load text domain notice.
+
+= 7.3.6.3 =
+
+* **Developer notes**
+* Updated CMB2 library.
+
+= 7.3.6.2 =
+
+* **Developer notes**
+* Updated CT library.
+
+= 7.3.6.1 =
+
+* **Developer notes**
+* Updated CT library.
+
+= 7.3.6 =
+
+* **New Features**
+* BuddyBoss: New event: React an activity post.
+* BuddyBoss: New event: React with specific reaction an activity post.
+* BuddyBoss: New event: Get a reaction on an activity post.
+* BuddyBoss: New event: Get a specific reaction on an activity post.
+* BuddyBoss: New event: Remove a reaction from an activity post.
+* BuddyBoss: New event: Remove a specific reaction from an activity post.
+* BuddyBoss: New event: Get a reaction removed from an activity post.
+* BuddyBoss: New event: Get a specific reaction removed from an activity post.
+
+= 7.3.5.1 =
+
+* **Developer notes**
+* Updated CT library.
+
+= 7.3.5 =
+
+* **Bug Fixes**
+* FluentCommunity: Fixed bug related to reply events.
+
+= 7.3.4 =
+
+* **Improvements**
+* Improved CT and CMB2 libraries.
+
+= 7.3.3 =
+
+* **Bug fixes**
+* QSM: Fixed bug related to events with required points.
+
+= 7.3.2.1 =
+
+* **Developer notes**
+* Updated PHP version required.
+
+= 7.3.2 =
+
+* **Developer notes**
+* Update related to shortcodes vulnerability.
+
+= 7.3.1 =
+
+* **Developer notes**
+* Updated license to meet WordPress org requirements.
+* Update related to shortcodes vulnerability.
+
+= 7.3.0 =
+
+* **Improvements**
+* Added new attribute "hide_no_earnings" for the shortcode [gamipress_user_points].
+* Improved GamiPress dashboard.
+* **Bug Fixes**
+* Fixed vulnerability related to shortcodes.
+
+= 7.2.9 =
+
+* **Bug Fixes**
+* Easy Digital Downloads: Fixed bug related to download variations.
+
+= 7.2.8 =
+
+* **Improvements**
+* Improved Gamipress menu.
+* Deprecated functions updated to adapt to PHP latest version.
+
+= 7.2.7 =
+
+* **Improvements**
+* Fixed related to textdomain notices.
+
+= 7.2.6 =
+
+* **New Features**
+* New integration: FluentCommunity.
+* FluentCommunity: Publish a post in any space.
+* FluentCommunity: Publish a post in a specific space.
+* FluentCommunity: Remove a post from any space.
+* FluentCommunity: Remove a post from a specific space.
+* FluentCommunity: React a post of any space.
+* FluentCommunity: React a post of specific space.
+* FluentCommunity: Request to join any space.
+* FluentCommunity: Request to join specific space.
+* FluentCommunity: Join any space.
+* FluentCommunity: Join a specific space.
+* FluentCommunity: Leave any space.
+* FluentCommunity: Leave a specific space.
+* FluentCommunity: Add a comment in any space.
+* FluentCommunity: Add a comment in a specific space.
+* FluentCommunity: Delete a comment in any space.
+* FluentCommunity: Delete a comment in a specific space.
+* FluentCommunity: Create a space.
+* FluentCommunity: Delete any space.
+* FluentCommunity: Delete a specific space.
+* FluentCommunity: Complete any course.
+* FluentCommunity: Complete a specific course.
+* FluentCommunity: Enroll in any course.
+* FluentCommunity: Enroll in a specific course.
+* FluentCommunity: Unroll from any course.
+* FluentCommunity: Unroll from a specific course.
+* FluentCommunity: Create a course.
+* FluentCommunity: Delete any course.
+* FluentCommunity: Delete a specific course.
+* New integration: Paid Membership Subscriptions.
+* Paid Membership Subscriptions: Purchase a subscription.
+* Paid Membership Subscriptions: Purchase a specific subscription.
+* Paid Membership Subscriptions: Pay a subscription.
+* Paid Membership Subscriptions: Pay a specific subscription.
+* Paid Membership Subscriptions: Renew a subscription.
+* Paid Membership Subscriptions: Renew a specific subscription.
+* Paid Membership Subscriptions: Change a subscription.
+* Paid Membership Subscriptions: Change a specific subscription.
+* Paid Membership Subscriptions: Cancel a subscription.
+* Paid Membership Subscriptions: Cancel a specific subscription.
+* Paid Membership Subscriptions: Abandon a subscription.
+* Paid Membership Subscriptions: Abandon a specific subscription.
+
+= 7.2.5 =
+
+* **Improvements**
+* Improved texts for user earnings registration.
+* WP Courseware: Support to latest version.
+
+= 7.2.4 =
+
+* **Bug fixes**
+* Fixed bug related to ct library sql queries.
+
+= 7.2.3 =
+
+* **Bug fixes**
+* Fixed bug related to user earnings tables.
+
+= 7.2.2 =
+
+* **Improvements**
+* Fixed vulnerability related to shortcodes.
+
+= 7.2.1 =
+
+* **Bug Fixes**
+* PeepSo: Fix related to write comment event.
+
+= 7.2.0 =
+
+* **Bug Fixes**
+* BuddyPress: Fix specific value check for multiselect fields.
+* BuddyBoss: Fix specific value check for multiselect fields.
+
+= 7.1.9 =
+
+* **New Features**
+* BuddyBoss: New event: Get a topic reported.
+* BuddyBoss: New event: Get a reply in a topic reported.
+* **Improvements**
+* Improved achievement revocation system.
+* **Bug Fixes**
+*  Added check to ensure data type when updating event counter.
+* PeepSo: Fixed bug related to earnings related to private messages.
+
+= 7.1.8 =
+
+* **Bug Fixes**
+* WP Ulike: Fixed condition times for events related to post types.
+
+= 7.1.7 =
+
+* **New Features**
+* Tutor LMS: New event: Review a course.
+* Tutor LMS: New event: Review a specific course course.
+* LearnDash: New event: Submit an essay for a quiz.
+* LearnDash: New event: Submit an essay for a specific quiz.
+* LearnDash: New event: Mark as incomplete a topic.
+* LearnDash: New event: Mark as incomplete a specific topic.
+
+= 7.1.6 =
+
+* **Improvements**
+* WooCommerce: Added renewal check on new subscription purchases.
+* **Bug Fixes**
+* Fixed bug related to ajax vulnerability to avoid shortcode injections.
+
+= 7.1.5 =
+
+* **New Features**
+* BuddyBoss: New event: Delete a group.
+* BuddyBoss: New event: Delete a specific group.
+* BuddyPress: New event: Delete a group.
+* BuddyPress: New event: Delete a specific group.
+
+= 7.1.4 =
+
+* **Bug Fixes**
+* Fix widgets checkboxes.
+
+= 7.1.3 =
+
+* **Bug Fixes**
+* Update PeepSo listeners.
+
+= 7.1.2 =
+
+* **New Features**
+* New integration: GeoDirectory.
+* GeoDirectory: New event: Add a new place.
+* GeoDirectory: New event: Add a new category.
+* GeoDirectory: New event: Add a new review on any place.
+* GeoDirectory: New event: Add a new review on a specific place.
+* New integration: Quiz and Survey Master.
+* Quiz and Survey Master: New event: Submit a quiz.
+* Quiz and Survey Master: New event: Submit a specific quiz.
+* Quiz and Survey Master: New event: Complete a quiz with a minimum amount of points.
+* Quiz and Survey Master: New event: Complete a specific quiz with a minimum amount of points.
+* Quiz and Survey Master: New event: Complete a quiz with a maximum amount of points.
+* Quiz and Survey Master: New event: Complete a specific quiz with a maximum amount of points.
+* Quiz and Survey Master: New event: Complete a quiz on a range of points.
+* Quiz and Survey Master: New event: Complete a specific quiz on a range of points.
+* New integration: WP Booking Calendar.
+* WP Booking Calendar: New event: New booking scheduled.
+* WP Booking Calendar: New event: Booking is set to approved.
+* WP Booking Calendar: New event: Specific booking is set to approved.
+* WP Booking Calendar: New event: Booking is set to pending.
+* WP Booking Calendar: New event: Specific booking is set to pending.
+* WP Booking Calendar: New event: Booking is set to cancelled.
+* WP Booking Calendar: New event: Specific booking is set to cancelled.
+
+= 7.1.1 =
+
+* **Improvements**
+* Updated X/Twitter logo for Social Sharing.
+
+= 7.1.0 =
+
+* **Improvements**
+* Added check when initializing metaboxes.
+* **Bug Fixes**
+* PeepSo: Fixed events related to get likes and reactions.
+
+= 7.0.9 =
+
+* **New Features**
+* Amelia: New event: Cancel an appointment for any service.
+* Amelia: New event: Cancel an appointment for a specific service.
+* Amelia: New event: Cancel for any event.
+* Amelia: New event: Cancel for a specific event.
+
+= 7.0.8 =
+
+* **New Features**
+* New integration: Everest Forms.
+* Everest Forms: New event: Submit a form.
+* Everest Forms: New event: Submit a specific form.
+* Everest Forms: New event: Submit a specific field value.
+* Everest Forms: New event: Submit a specific field value on a specific form.
+* **Improvements**
+* Formidable Forms: Support to latest version.
+* Added check in "Daily visit" events to ensure that the post ID is received.
+* Added CSS improvement.
+* **Bug Fixes**
+* Fixed bug in getting log IDs and user earnings through RestAPI.
+
+= 7.0.7 =
+
+* **New Features**
+* New integration: Kali Forms.
+* Kali Forms: New event: Submit a form.
+* Kali Forms: New event: Submit a specific form.
+* Kali Forms: New event: Submit a specific field value.
+* Kali Forms: New event: Submit a specific field value on a specific form.
+* New integration: weForms.
+* weForms: New event: Submit a form.
+* weForms: New event: Submit a specific form.
+* weForms: New event: Submit a specific field value.
+* weForms: New event: Submit a specific field value on a specific form.
+* New integration: PrettyLinks.
+* weForms: New event: User clicks a pretty link.
+* weForms: New event: User clicks a specific link.
+* **Improvements**
+* Presto Player: Improved trigger for viewing a percentage of video.
+* **Bug Fixes**
+* Presto Player: Small bug related to watch video between percents.
+
+= 7.0.6 =
+
+* **Bug Fixes**
+* BuddyBoss: Fixed Hide If No Earnings feature in Points tab.
+* BuddyPress: Fixed Hide If No Earnings feature in Points tab.
+* WS Forms: Fixed bug in WS Forms field types.
+
+= 7.0.5 =
+
+* **Improvements**
+* Added new filters related to point awards and user earnings.
+* **Bug Fixes**
+* WP User Manager: Fixed hook to adapt to the latest version of WP User Manager.
+
+= 7.0.4 =
+
+* **Bug Fixes**
+* JetEngine: Added support to the latest version of JetEngine.
+
+= 7.0.3 =
+
+* **Improvements**
+* Paid Memberships Pro: Improved hooks to support latest version.
+
+= 7.0.2 =
+
+* **Improvements**
+* Added check to rank earners.
+* **Bug Fixes**
+* Fixed times counter in requirements.
+
+= 7.0.1 =
+
+* **New Features**
+* BuddyBoss: New event: Get an activity marked as spam.
+* BuddyBoss: New event: User posts an image in an activity stream message.
+* BuddyBoss: New event: User posts a video in an activity stream message.
+* BuddyBoss: New event: User posts a document in an activity stream message.
+* BuddyPress: New event: Get an activity marked as spam.
+* **Improvements**
+* Formidable Forms: Support for Formidable Forms PRO forms that can be updated from the frontend.
+
+= 7.0.0 =
+
+* **Improvements**
+* WordPress: Improved check on comments related events.
+* BuddyBoss: Improved check on topic replies events.
+* bbPress: Improved check on topic replies events.
+
+= 6.9.9.1 =
+
+* **Bug Fixes**
+* Fixed typo in H5P generated labels.
+
+= 6.9.9 =
+
+* **Improvements**
+* Prevent PHP errors when a post gets trashed.
+* Improved the functionality of advanced selectors.
+* Style improvements for the requirements UI.
+* **Bug Fixes**
+* Fixed the Javascript error "gamipress_admin_functions is not defined".
+
+= 6.9.8 =
+
+* **Improvements**
+* Save requirements when post gets saved and there are unsaved requirements changes.
+* Added new internal filters to allow extend GamiPress.
+* Removed log pattern settings and turned into filters.
+* Removed style settings.
+* Removed automatic update settings.
+
+= 6.9.7 =
+
+* **Improvements**
+* Check for achievement and rank types.
+* **Bug Fixes**
+* BuddyBoss: Fixed reordering of elements in add-on settings.
+
+= 6.9.6.2 =
+
+* **Bug Fixes**
+* Fixed bug related to get user points.
+
+= 6.9.6.1 =
+
+* **Bug Fixes**
+* Fixed progress bar for upgrade performance.
+
+= 6.9.6 =
+
+* **Improvements**
+* Added support for PHP latest version.
+
+= 6.9.5 =
+
+* **Improvements**
+* WordPress: Check for delete post events.
+
+= 6.9.4.1 =
+
+* **Bug Fixes**
+* Fixed bug related to required file.
+
+= 6.9.4 =
+
+* **Improvements**
+* Performance improvements on logs for large database queries.
+
+= 6.9.3 =
+
+* **Improvements**
+* PeepSo: Correctly display user points on profile with the correct formatting.
+
+= 6.9.2 =
+
+* **Improvements**
+* Improved recount activity for comments.
+
+= 6.9.1 =
+
+* **Improvements**
+* Added new security checks to template rendering.
+
+= 6.9.0 =
+
+* **Improvements**
+* Added new security checks to shortcode parameters.
+
+= 6.8.9 =
+
+* **Improvements**
+* Improved functions related to multisites to improve site loading performance.
+* **Bug Fixes**
+* Fixed bug related to administration rights.
+
+= 6.8.8 =
+
+* **Bug Fixes**
+* Fixed deprecated function to adapt to latest version of PHP.
+* WP User Manager: Fixed event "Remove profile avatar".
+
+= 6.8.7 =
+
+* **Improvements**
+* Improved function to obtain sites ID in multisites.
+* **Bug Fixes**
+* Added security to shortcodes.
+
+= 6.8.6 =
+
+* **Bug Fixes**
+* Added security to clear cache action.
+
+= 6.8.5 =
+
+* **Improvements**
+* Added registration of points obtained from import points in User Earnings.
+
+= 6.8.4 =
+
+* **New Features**
+* BuddyBoss: New event: Reply a comment in a group.
+* BuddyBoss: New event: Reply a comment in a specific group.
+* BuddyBoss: New event: Get a reply on a comment in a group.
+* BuddyBoss: New event: Get a reply on a comment in a specific group.
+* BuddyPress: New event: Reply a comment in a group.
+* BuddyPress: New event: Reply a comment in a specific group.
+* BuddyPress: New event: Get a reply on a comment in a group.
+* BuddyPress: New event: Get a reply on a comment in a specific group.
+* **Improvements**
+* BuddyBoss: New option to hide point types in forums if they have not been earned.
+* BuddyBoss: New option to hide default rank in forums if it is the only earned rank.
+* bbPress: New option to hide point types in forums if they have not been earned.
+* bbPress: New option to hide default rank in forums if it is the only earned rank.
+* **Bug Fixes**
+* BuddyPress: Ensure Hide unearned Ranks compatibility with most themes.
+* BuddyBoss: Ensure Hide unearned Ranks compatibility with most themes.
+
+= 6.8.3 =
+
+* **Bug Fixes**
+* Fixed bug related to show rank earners in multisite.
+
+= 6.8.2 =
+
+* **Bug Fixes**
+* Fixed bug related to JetEngine classes.
+
+= 6.8.1 =
+
+* **Improvements**
+* Code optimization for Ajax calls.
+
+= 6.8.0 =
+
+* **New Features**
+* ARForms: Successful submit a form.
+* ARForms: Successful submit a specific form.
+* ARForms: Submit a specific field value.
+* ARForms: Submit a specific field value on a specific form.
+
+= 6.7.0 =
+
+* **Bug Fixes**
+* WooCommerce: Fixed specific review check.
+
+= 6.6.1 =
+
+* **Bug Fixes**
+* Fixed typo in meta boxes post type check.
+
+= 6.6.0 =
+
+* **Improvements**
+* Prevent PHP warnings related to post types.
+* Ensure compatibility with PHP 8.2.
+* Improved performance for daily visits events.
+
+= 6.5.0 =
+
+* **Improvements**
+* Added filter for requirement field label.
+* BuddyBoss: New option to hide point types in profile and tab if they have not been earned.
+* BuddyBoss: New option to hide default rank if it is the only earned rank.
+* BuddyPress: New option to hide point types in profile and tab if they have not been earned.
+* BuddyPress: New option to hide default rank if it is the only earned rank.
+
+= 6.4.0 =
+
+* **Bug Fixes**
+* BuddyBoss: Fixed recount activity for activity replies.
+
+= 6.3.0 =
+
+* **New Features**
+* LearnDash: New event: Complete a quiz of a category.
+* LearnDash: New event: Complete a quiz of a tag.
+* LearnDash: New event: Successfully pass a quiz of a category.
+* LearnDash: New event: Successfully pass a quiz of a tag.
+* LearnDash: New event: Fail a quiz of a category.
+* LearnDash: New event: Fail a quiz of a tag.
+* LearnDash: New event: Complete a quiz of a category with a minimum percent grade.
+* LearnDash: New event: Complete a quiz of a tag with a minimum percent grade.
+* LearnDash: New event: Complete a quiz of a category with a maximum percent grade.
+* LearnDash: New event: Complete a quiz of a tag with a maximum percent grade.
+* LearnDash: New event: Complete a quiz of a category on a range of percent grade.
+* LearnDash: New event: Complete a quiz of a tag on a range of percent grade.
+* **Bug Fixes**
+* BuddyBoss: Fixed reordering of elements in add-on settings.
+* BuddyBoss: Fixed displaying points and ranks tabs in profile.
+* BuddyPress: Fixed reordering of elements in add-on settings.
+* BuddyPress: Fixed displaying points and ranks tabs in profile.
+
+= 6.2.0 =
+
+* **Improvements**
+* Improved SQL queries to add indexes.
+
+= 6.1.0 =
+
+* **Bug Fixes**
+* BuddyBoss: Fixed recount activity for groups.
+* BuddyPress: Fixed recount activity for groups.
+
+= 6.0.0 =
+
+* **Bug Fixes**
+* Events Manager: Fixed triggers for specific events.
+
+= 5.7.0 =
+
+* **Improvements**
+* Ensure compatibility with PHP 8.2.
+
+= 5.4.0 =
+
+* **Bug Fixes**
+* Thrive Quiz Builder: Fixed selection of percentage type quizzes.
+* Thrive Apprentice: Fixed error in course selector for "Complete specific course" event.
+* Fixed achieving ranks consecutively.
+
+= 5.1.0 =
+
+* **Bug Fixes**
+* Fixed awards related to points earned with Bulk Awards.
+
+= 4.8.0 =
+
+* **Bug Fixes**
+* Fixed achieving ranks consecutively.
+
+= 4.5.0 =
+
+* **New Features**
+* New integration: Kadence Blocks.
+* Kadence Blocks: New event: Successful submit a form.
+* Kadence Blocks: New event: Successful submit a specific form.
+* Kadence Blocks: New event: Submit a specific field value.
+* Kadence Blocks: New event: Submit a specific field value on a specific form.
+
+= 4.2.0 =
+
+* **Improvements**
+* WooCommerce: Improved purchase event for a quantity to add larger quantities.
+* **Bug Fixes**
+* Advanced Custom Fields: Fixed user meta update event when the field is updated from the profile.
+
+= 3.9.0 =
+
+* **Improvements**
+* Improved Email Settings to add Site and User tags in footer text.
+* Updated GamiPress Add-ons section.
+* **Bug Fixes**
+* ARMember: Fixed compatibility with ARMember Complete Membership.
+
+= 3.6.0 =
+
+* **Bug Fixes**
+* Restrict Content PRO: Fixed renew subscription trigger when a change plan is performed.
+
+= 3.3.0 =
+
+* **New Features**
+* New integration: ARMember.
+* ARMember: New event: Add to membership plan.
+* ARMember: New event: Add to specific membership plan.
+* ARMember: New event: Cancel any membership plan.
+* ARMember: New event: Cancel a specific membership plan.
+* New integration: WooCommerce Shipstation.
+* WooCommerce Shipstation: New event: Get an order shipped.
+* WooCommerce Shipstation: New event: Get a product shipped.
+
+= 3.0.0 =
+
+* **Bug Fixes**
+* Restrict Content PRO: Fixed renew subscription trigger when a change plan is performed.
+
+= 2.7.2 =
+
+* **Improvements**
+* Improved upgrade process to avoid slowdowns.
+* Improved fucntion to get user achievevments.
+* **Bug Fixes**
+* Restrict Content PRO: Fixed detection of Restrict Content PRO plugin.
+* MetaBox: Fixed minified JS.
+* WP Simple Pay: Fixed "Renew a subscription" event
+
+= 2.7.1 =
+
+* **Bug Fixes**
+* Tutor LMS: Fixed events related to course enrollment to avoid run when order is in pending.
+* LearnDash: Fixed bug related to minimum percentage field.
+
+
+= 2.7.0 =
+
+* **New Features**
+* New integration: Gravity Kit.
+* Gravity Kit: New event: Entry approved from any form.
+* Gravity Kit: New event: Entry approved from specific form.
+* Gravity Kit: New event: Entry disapproved from any form.
+* Gravity Kit: New event: Entry disapproved from specific form.
+* **Improvements**
+* Improved how to display elements in [gamipress_email_settings] shortcode.
+
+= 2.6.9 =
+
+* **New Features**
+* New integration: Charitable.
+* Charitable: New event: Make a donation.
+* **Improvements**
+* Improved GamiPress add-ons section.
+
+= 2.6.8 =
+
+* **Bug Fixes**
+* Fixed bug in MetaBox integration to avoid incompatibility with themes.
+
+= 2.6.7 =
+
+* **Bug Fixes**
+* Fixed bug in JetEngine integration.
+
+= 2.6.6 =
+
+* **New Features**
+* New integration: Thrive Leads.
+* Thrive Leads: New event: Submit a form.
+* Thrive Leads: New event: Submit a specific form.
+* New integration: Thrive Ovation.
+* Thrive Ovation: New event: Submit a testimonial.
+
+= 2.6.5 =
+
+* **Improvements**
+* Added new checks to load Youtube and Vimeo Javascript only when their block, shortcode or widget is in page.
+
+= 2.6.4 =
+
+* **Bug Fixes**
+* Fixed typos in some strings.
+
+= 2.6.3 =
+
+* **New Features**
+* Moved all integrations inside GamiPress! Now, is not required anymore to install integrations individually.
+
+= 2.6.2 =
+
+* **New Features**
+* Added the field "Columns in small screens" to all blocks and widgets with support to columns.
+* Added the attribute "columns_small" to all shortcodes with support to columns.
+
+= 2.6.1 =
+
+* **Bug Fixes**
+* Prevent to execute script tags while entering the requirement title to avoid XSS injection.
+
+= 2.6.0 =
+
+* **Bug Fixes**
+* Fixed issue with Gutenberg Blocks preview in backend.
+
+= 2.5.9.1 =
+
+* **Developer Notes**
+* Fixed PHP notices caused by add_submenu_page() function when passing null as first parameter.
+
+= 2.5.9 =
+
+* **Improvements**
+* Added new hook to detect complete achievement revoke.
+* Deprecated functions updated to adapt to PHP latest version.
+* Improved SQL queries to clean logs.
+* **Bug Fixes**
+* Fixed rank earners display in multisite with no network-wide activation.
+
+= 2.5.8 =
+
+* **Improvements**
+* Added listeners when user and post metas are added to work with the user and post metas events.
+* **Bug Fixes**
+* Fixed typo that does not allows to check the metas in use correctly.
+
+= 2.5.7.1 =
+
+* **Improvements**
+* Improved escaping of SQL queries.
+* **Bug Fixes**
+* Fixed typo that caused User Earnings query not work correctly.
+
+= 2.5.7 =
+
+* **Improvements**
+* Added more permission checks to some ajax functions.
+* Added more nonce checks to prevent CSRF attacks.
+* Added more sanitization checks to database queries.
+
+= 2.5.6 =
+
+* **New Features**
+* Added the attribute "force_responsive" to the [gamipress_earnings] shortcode.
+* Added the option "Force responsive" to Earnings block and widget.
+* **Improvements**
+* Improved the user earnings display in small areas or small screens.
+
+= 2.5.5 =
+
+* **Improvements**
+* Updated some labels to better guide users when configuring GamiPress.
+
+= 2.5.4 =
+
+* **Improvements**
+* Added more performance improvements to the user meta and post meta listeners.
+
+= 2.5.3 =
+
+* **Improvements**
+* Moved the option "Log all events" to a WordPress hook to get enabled only through code.
+* Added several performance improvements to the user meta and post meta listeners.
+
+= 2.5.2 =
+
+* **New Features**
+* New event: Get user meta updated with any value.
+* New event: Get user meta updated with a value.
+* New event: Post meta updated with any value.
+* New event: Post meta updated with any value.
+* **Bug Fixes**
+* Fixed incorrect use of gamipress_get_user_rank_id() in rank template (thanks @tambaqui fixes #24)
+
+= 2.5.1 =
+
+* **Improvements**
+* Added more nonce checks to prevent CSRF attacks.
+
+= 2.5.0 =
+
+* **Bug Fixes**
+* Prevent to use global options on multisite when GamiPress is not network wide active.
+* **Developer Notes**
+* Moved old changelog to changelog.txt file.
+* Set GamiPress 2.5.0 as new stable release! :)
+
+= 2.4.9 =
+
+* **Improvements**
+* Correctly get the parent date (achievement, rank or points type) when checking for not yet completing requirements.
+* Improvements for the requirements editor on small screens.
+
+= 2.4.8 =
+
+* **Improvements**
+* Execute shortcodes in congratulations text while unlocking an achievement or rank using points.
+
+= 2.4.7 =
+
+* **Improvements**
+* Added more sanitization checks on the save requirements screen.
+* **Developer Notes**
+* Ensure to define the $earning var at gamipress_revoke_achievement_to_user() function.
+
+= 2.4.6 =
+
+* **Improvements**
+* Updated add-ons API.
+
+= 2.4.5 =
+
+* **Improvements**
+* Tested with WordPress 6.1.
+
+= 2.4.4 =
+
+* **Improvements**
+* Added more sanitization and escaping checks (thanks Shahjahan Jewel).
+
+= 2.4.3 =
+
+* **Bug Fixes**
+* Fixed a typo that prevents completions for points deductions.
+
+= 2.4.2 =
+
+* **Improvements**
+* Fixed several typos around all the plugin (thanks @starbuck).
+* **Developer Notes**
+* Added several functions to centralize all condition fields.
+
+= 2.4.1 =
+
+* **Improvements**
+* Prevent non-existent queries if any external plugins calls to GamiPress functions when GamiPress has not yet setup its database tables.
+
+= 2.4.0 =
+
+* **Improvements**
+* Improved unlock rank using points to respect the priority order.
+* **Developer Notes**
+* Moved old changelog to changelog.txt file.
+* Set GamiPress 2.4.0 as new stable release! :)
+
 = 2.3.9.2 =
 
 * **Improvements**
@@ -1662,12 +3000,12 @@
 
 = 1.3.7 =
 
-* New feature: Points Deducts.
+* New feature: Points Deductions.
 * New feature: Unlock achievement and rank by expending points.
 * New feature: Added featured image support on points types.
 * New activity triggers: Delete a post , Delete a page and Expend an amount of points.
 * Added the parameters thumbnail, awards and deducts to [gamipress_points_types] shortcode.
-* Added the fields "Show Thumbnail", "Show Points Awards" and "Show Points Deducts" to GamiPress: Points Types widget.
+* Added the fields "Show Thumbnail", "Show Points Awards" and "Show Points Deductions" to GamiPress: Points Types widget.
 * Added the points deduct email template.
 * Added the parameters thumbnail and label to [gamipress_user_points] shortcode.
 * Added the fields "Show Thumbnail" and "Show Points Type Label" to GamiPress: User Points Balance widget.

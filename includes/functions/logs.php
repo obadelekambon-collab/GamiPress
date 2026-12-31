@@ -23,7 +23,7 @@ function gamipress_get_log_types() {
         'achievement_earn' => __( 'Achievement Earn', 'gamipress' ),
         'achievement_award' => __( 'Achievement Award', 'gamipress' ),
         'points_earn' => __( 'Points Earn', 'gamipress' ),
-        'points_deduct' => __( 'Points Deduct', 'gamipress' ),
+        'points_deduct' => __( 'Points Deduction', 'gamipress' ),
         'points_expend' => __( 'Points Expend', 'gamipress' ),
         'points_award' => __( 'Points Award', 'gamipress' ),
         'points_revoke' => __( 'Points Revoke', 'gamipress' ),
@@ -170,7 +170,9 @@ function gamipress_query_logs( $args ) {
         'trigger_type',
         'access',
         'user_id',
-        'date'
+        'date',
+        'points',
+        'points_type',
     );
 
     // Initialize query definitions
@@ -254,6 +256,9 @@ function gamipress_query_logs( $args ) {
             }
 
             $compare = ( is_array( $value ) && isset( $value['compare'] ) ? $value['compare'] : $default_compare );
+            
+            // To get validated compartor
+            $compare = gamipress_get_sql_valid_comparator( $compare );
 
             // Field type
             $default_type = 'string';
@@ -283,13 +288,19 @@ function gamipress_query_logs( $args ) {
 
                 if( is_array( $field_value ) ) {
 
-                    if( $type === 'integer' ) {
-                        $field_value = implode( ", ", $field_value );
-                    } else {
-                        $field_value = "'" . implode( "', '", $field_value ) . "'";
+                    $placeholders = array();
+                    foreach ( $field_value as $val ) {
+                        if ( $type === 'integer' ) {
+                            $placeholders[] = '%d';
+                            $query_args[] = intval( $val );
+                        } else {
+                            $placeholders[] = '%s';
+                            $query_args[] = strval( $val );
+                        }
                     }
+                    $placeholders_str = implode( ', ', $placeholders );
+                    $where[] = "l.{$field} {$compare} ({$placeholders_str})";
 
-                    $where[] = "l.{$field} {$compare} ({$field_value})";
                 } else {
 
                     if( $type === 'integer' ) {
@@ -315,13 +326,18 @@ function gamipress_query_logs( $args ) {
                 // If meta value is an array then need to compare using IN operator
                 if( is_array( $field_value ) ) {
 
-                    if( $type === 'integer' ) {
-                        $field_value = implode( ", ", $field_value );
-                    } else {
-                        $field_value = "'" . implode( "', '", $field_value ) . "'";
+                    $placeholders = array();
+                    foreach ( $field_value as $val ) {
+                        if ( $type === 'integer' ) {
+                            $placeholders[] = '%d';
+                            $query_args[] = intval( $val );
+                        } else {
+                            $placeholders[] = '%s';
+                            $query_args[] = strval( $val );
+                        }
                     }
-
-                    $where[] = "lm{$index}.meta_value {$compare} ({$field_value})";
+                    $placeholders_str = implode( ', ', $placeholders );
+                    $where[] = "lm{$index}.meta_value {$compare} ({$placeholders_str})";
 
                 } else {
                     // Meta query in format: 'key' =>'value'
@@ -443,11 +459,6 @@ function gamipress_get_user_logs( $user_id = 0, $where = array(), $since = 0 ) {
  */
 function gamipress_get_user_log_count( $user_id = 0, $where = array(), $since = 0 ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-        return gamipress_get_user_log_count_old( $user_id, $where );
-    }
-
     return gamipress_query_logs( array(
         'select' => 'COUNT(*)',
         'user_id' => $user_id,
@@ -511,14 +522,6 @@ function gamipress_insert_log( $type = '', $user_id = 0, $access = 'public', $tr
         unset( $log_meta['trigger_type'] );
     }
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.4.7' ) ) {
-
-        $log_meta['trigger_type'] = $trigger_type;
-
-        return gamipress_insert_log_old_147( $type, $user_id, $access, $log_meta );
-    }
-
     // Setup table
     $ct_table = ct_setup_table( 'gamipress_logs' );
 
@@ -532,6 +535,9 @@ function gamipress_insert_log( $type = '', $user_id = 0, $access = 'public', $tr
         'date'	        => date( 'Y-m-d H:i:s', current_time( 'timestamp' ) ),
     );
 
+    $log_data['points'] = ( isset( $log_meta['points'] ) ) ? $log_meta['points'] : 0;
+    $log_data['points_type'] = ( isset( $log_meta['points_type'] ) ) ? $log_meta['points_type'] : '';
+
     // Auto-generated post title
     $log_data['title'] = gamipress_parse_log_pattern( $log_meta['pattern'], $log_data, $log_meta );
 
@@ -541,26 +547,50 @@ function gamipress_insert_log( $type = '', $user_id = 0, $access = 'public', $tr
     // Store log meta data
     if ( $log_id && ! empty( $log_meta ) ) {
 
-        $metas = array();
+        $logs_meta = GamiPress()->db->logs_meta;
 
         foreach ( (array) $log_meta as $key => $value ) {
+            $original_meta_key = $key; 
+            $original_meta_value = $value;
+
             // Sanitize vars
             $meta_key = '_gamipress_' . sanitize_key( $key );
             $meta_key = wp_unslash( $meta_key );
-            $meta_value = wp_unslash( $value );
-            $meta_value = esc_sql( $meta_value );
+
+            // Sanitize meta value
+            $meta_value = gamipress_sanitize_log_meta_value( $value, $meta_key, $original_meta_value, $original_meta_key, $log_data, $log_meta );
+
+            $meta_value = wp_unslash( $meta_value );
             $meta_value = sanitize_meta( $meta_key, $meta_value, $ct_table->name );
             $meta_value = maybe_serialize( $meta_value );
 
-            // Setup the insert value
-            $metas[] = $wpdb->prepare( '%d, %s, %s', array( $log_id, $meta_key, $meta_value ) );
+            /**
+             * Filter to override the meta value
+             *
+             * @since 1.0.0
+             * 
+             * @param string    $meta_value             The parsed meta value
+             * @param string    $meta_key               The parsed meta key
+             * @param string    $original_meta_value    The original meta value
+             * @param string    $original_meta_key      The original meta key
+             * @param array     $log_data               The log data (includes the log_id key)
+             * @param array     $log_meta               The original log meta data
+             *
+             * @return mixed
+             */
+            $meta_value = apply_filters( 'gamipress_insert_log_meta_value', $meta_value, $meta_key, $original_meta_value, $original_meta_key, $log_data, $log_meta );
+
+            // Insert meta row safely
+            $wpdb->insert(
+                $logs_meta,
+                array(
+                    'log_id'     => $log_id,
+                    'meta_key'   => $meta_key,
+                    'meta_value' => $meta_value,
+                ),
+                array( '%d', '%s', '%s' )
+            );
         }
-
-        $logs_meta = GamiPress()->db->logs_meta;
-        $metas = implode( '), (', $metas );
-
-        // Since the log is recently inserted, is faster to run a single query to insert all metas instead of insert them one-by-one
-        $wpdb->query( "INSERT INTO {$logs_meta} (log_id, meta_key, meta_value) VALUES ({$metas})" );
 
     }
 
@@ -571,6 +601,37 @@ function gamipress_insert_log( $type = '', $user_id = 0, $access = 'public', $tr
 
     return $log_id;
 
+}
+
+/**
+ * Sanitize the meta value
+ *
+ * @since 1.0.0
+ * 
+ * @param string    $meta_value             The parsed meta value
+ * @param string    $meta_key               The parsed meta key
+ * @param string    $original_meta_value    The original meta value
+ * @param string    $original_meta_key      The original meta key
+ * @param array     $log_data               The log data (includes the log_id key)
+ * @param array     $log_meta               The original log meta data
+ *
+ * @return mixed
+ */
+function gamipress_sanitize_log_meta_value( $meta_value, $meta_key, $original_meta_value, $original_meta_key, $log_data, $log_meta ) {
+
+    if( is_string( $meta_value ) ) {
+        $meta_value = wp_kses_post( $meta_value );
+    } else if( is_array( $meta_value ) ) {
+        array_walk_recursive( $meta_value, function( &$value ) {
+            if( is_string( $value ) ) {
+                $value = wp_kses_post( $value );
+            }
+        } );
+    }
+
+    $meta_value = apply_filters( 'gamipress_sanitize_log_meta_value', $meta_value, $meta_key, $original_meta_value, $original_meta_key, $log_data, $log_meta );
+
+    return $meta_value;
 }
 
 /**
@@ -585,20 +646,6 @@ function gamipress_insert_log( $type = '', $user_id = 0, $access = 'public', $tr
  * @return integer             	  The post ID of the newly created log entry
  */
 function gamipress_parse_log_pattern( $log_pattern = '',  $log_data = array(), $log_meta = array()) {
-
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-
-        if( isset( $log_data['user_id'] ) ) {
-            $log_data['post_author'] = $log_data['user_id'];
-        }
-
-        if( isset( $log_data['type'] ) ) {
-            $log_meta['type'] = $log_data['type'];
-        }
-
-        return gamipress_parse_log_pattern_old( $log_pattern, $log_data, $log_meta );
-    }
 
     global $gamipress_pattern_replacements;
 
@@ -646,21 +693,6 @@ function gamipress_parse_log_pattern( $log_pattern = '',  $log_data = array(), $
  */
 function gamipress_parse_achievement_log_pattern( $log_data, $log_meta ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-
-        if( isset( $log_data['user_id'] ) ) {
-            $log_data['post_author'] = $log_data['user_id'];
-        }
-
-        if( isset( $log_data['type'] ) ) {
-            $log_meta['type'] = $log_data['type'];
-        }
-
-        gamipress_parse_achievement_log_pattern_old( $log_data, $log_meta );
-        return;
-    }
-
     // If log has assigned an achievement, then add achievement pattern replacements
     if( isset( $log_meta['achievement_id'] ) ) {
 
@@ -700,27 +732,13 @@ add_action( 'gamipress_before_parse_log_pattern', 'gamipress_parse_achievement_l
  */
 function gamipress_parse_points_log_pattern( $log_data, $log_meta ) {
 
-    // If not properly upgrade to required version fallback to compatibility function
-    if( ! is_gamipress_upgraded_to( '1.2.8' ) ) {
-
-        if( isset( $log_data['user_id'] ) ) {
-            $log_data['post_author'] = $log_data['user_id'];
-        }
-
-        if( isset( $log_data['type'] ) ) {
-            $log_meta['type'] = $log_data['type'];
-        }
-
-        gamipress_parse_points_log_pattern_old( $log_data, $log_meta );
-        return;
-    }
-
     // If log is a points based entry, then add points pattern replacements
     if( $log_data['type'] === 'points_award' || $log_data['type'] === 'points_revoke' || $log_data['type'] === 'points_earn' || $log_data['type'] === 'points_deduct' ) {
 
         global $gamipress_pattern_replacements;
 
-        $points_type = $log_meta['points_type'];
+        $points = absint( $log_data['points'] );
+        $points_type = $log_data['points_type'];
 
         $points_types = gamipress_get_points_types();
 
@@ -733,7 +751,7 @@ function gamipress_parse_points_log_pattern( $log_data, $log_meta ) {
         }
 
         // {points} tag, absint ensures a positive amount to build a pattern like "User expended 100 points" instead of "User expended -100 points"
-        $gamipress_pattern_replacements['{points}'] = gamipress_format_amount( absint( $log_meta['points'] ), $points_type );
+        $gamipress_pattern_replacements['{points}'] = gamipress_format_amount( $points, $points_type );
 
         // {points_type} tag
         $gamipress_pattern_replacements['{points_type}'] = $points_label;
@@ -888,12 +906,6 @@ function gamipress_get_log_meta_data_defaults( $log_meta, $log_id, $log_data ) {
 
     if( $log_data['type'] === 'event_trigger' ) {
         // Event trigger meta data
-
-        // If not upgraded to 1.4.7 yet, return trigger_type as a meta data
-        if( ! is_gamipress_upgraded_to( '1.4.7' ) ) {
-            $meta_keys[] = 'trigger_type';
-        }
-
         $meta_keys[] = 'count';
     } else if( $log_data['type'] === 'achievement_earn' || $log_data['type'] === 'achievement_award' ) {
         // Achievement earn meta data
@@ -978,5 +990,25 @@ function gamipress_update_log_meta( $log_id, $meta_key, $meta_value, $prev_value
     ct_reset_setup_table();
 
     return $meta_id;
+
+}
+
+/**
+ * Whitelist for comparison operators 
+ *
+ * @since 8.1.2
+ *
+ * @param string $comparator   comparator.
+ * 
+ * @return string $comparator   comparator.
+ */
+function gamipress_get_sql_valid_comparator( $comparator ) {
+
+    // Comparators allowed
+    $valid = array( '=', '!=', '<', '>', '<=', '>=', 'IN', 'NOT IN', 'LIKE', 'NOT LIKE', 'BETWEEN' );
+
+    if( ! in_array( $comparator, $valid, true ) ) return '=';
+
+    return $comparator;
 
 }

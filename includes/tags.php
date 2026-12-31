@@ -58,15 +58,17 @@ function gamipress_get_achievement_earned_pattern_tags() {
     $pattern_tags[] = '<strong>' . __( 'Achievement Tags', 'gamipress' ) . '</strong>';
 
     return apply_filters( 'gamipress_achievement_earned_pattern_tags', array_merge( $pattern_tags, array(
-        '{achievement_id}'              =>  __(  'Achievement ID (useful for shortcodes that achievement ID can be passed as attribute).', 'gamipress' ),
-        '{achievement_title}'           =>  __(  'Achievement title.', 'gamipress' ),
-        '{achievement_url}'             =>  __(  'URL to the achievement.', 'gamipress' ),
-        '{achievement_link}'            =>  __(  'Link to the achievement with the achievement title as text.', 'gamipress' ),
-        '{achievement_excerpt}'         =>  __(  'Achievement excerpt.', 'gamipress' ),
-        '{achievement_image}'           =>  __(  'Achievement featured image.', 'gamipress' ),
-        '{achievement_steps}'           =>  __(  'Achievement steps.', 'gamipress' ),
-        '{achievement_congratulations}' =>  __(  'Achievement congratulations text.', 'gamipress' ),
-        '{achievement_type}'            =>  __(  'Type of the achievement.', 'gamipress' ),
+        '{achievement_id}'              =>  __( 'Achievement ID (useful for shortcodes that achievement ID can be passed as attribute).', 'gamipress' ),
+        '{achievement_title}'           =>  __( 'Achievement title.', 'gamipress' ),
+        '{achievement_url}'             =>  __( 'URL to the achievement.', 'gamipress' ),
+        '{achievement_link}'            =>  __( 'Link to the achievement with the achievement title as text.', 'gamipress' ),
+        '{achievement_excerpt}'         =>  __( 'Achievement excerpt.', 'gamipress' ),
+        '{achievement_image}'           =>  __( 'Achievement featured image.', 'gamipress' ),
+        '{achievement_steps}'           =>  __( 'Achievement steps.', 'gamipress' ),
+        '{achievement_congratulations}' =>  __( 'Achievement congratulations text.', 'gamipress' ),
+        '{achievement_type}'            =>  __( 'Type of the achievement.', 'gamipress' ),
+        '{achievement_points}'          =>  __( 'The amount of points earned.', 'gamipress' ),
+        '{achievement_points_type}'     =>  __( 'The points award points type. Singular or plural is based on the amount of points earned.', 'gamipress' ),
     ) ) );
 
 }
@@ -133,13 +135,13 @@ function gamipress_get_points_deduct_completed_pattern_tags() {
 
     $pattern_tags = gamipress_get_pattern_tags();
 
-    $pattern_tags[] = '<strong>' . __( 'Points Deduct Tags', 'gamipress' ) . '</strong>';
+    $pattern_tags[] = '<strong>' . __( 'Points Deduction Tags', 'gamipress' ) . '</strong>';
 
     return apply_filters( 'gamipress_points_deduct_completed_pattern_tags', array_merge( $pattern_tags, array(
-        '{label}'           =>  __( 'Points deduct label.', 'gamipress' ),
+        '{label}'           =>  __( 'Points deduction label.', 'gamipress' ),
         '{points}'          =>  __( 'The amount of points deducted.', 'gamipress' ),
         '{points_balance}'  =>  __( 'The full amount of points user has earned until this date.', 'gamipress' ),
-        '{points_type}'     =>  __( 'The points deduct points type. Singular or plural is based on the amount of points deducted.', 'gamipress' ),
+        '{points_type}'     =>  __( 'The points deduction points type. Singular or plural is based on the amount of points deducted.', 'gamipress' ),
         '{points_image}'     =>  __( 'The points type featured image.', 'gamipress' ),
     ) ) );
 
@@ -361,6 +363,24 @@ function gamipress_get_achievement_earned_tags_replacements( $achievement_id, $u
         $replacements['{achievement_type}'] = $achievement_type['singular_name'];
         $replacements['{achievement_congratulations}'] = gamipress_get_post_meta( $achievement->ID, '_gamipress_congratulations_text' );
 
+        // Get the points and points type in achievement
+        $points = absint( gamipress_get_post_meta( $achievement->ID, '_gamipress_points' ) );
+        $points_type_slug = gamipress_get_post_meta( $achievement->ID, '_gamipress_points_type' );
+
+        $replacements['{achievement_points}'] = '';
+        $replacements['{achievement_points_type}'] = '';
+
+        // Check if the point reward is set up in the achievement
+        if ( $points && $points_type_slug ) {
+
+            $points_type = gamipress_get_points_type( $points_type_slug );
+            $singular = $points_type['singular_name'];
+            $plural = $points_type['plural_name'];
+
+            $replacements['{achievement_points}'] = gamipress_format_amount( $points, $points_type['ID'] );
+            $replacements['{achievement_points_type}'] = _n( $singular, $plural, $points );
+        }
+        
     }
 
     return $replacements;
@@ -631,7 +651,7 @@ function gamipress_parse_tags( $pattern, $post_id, $user_id, $content ) {
         $replacements = gamipress_get_rank_earned_tags_replacements( $post_id, $user_id );
     } else if( $pattern === 'rank_requirement_completed' ) {
         $replacements = gamipress_get_rank_requirement_completed_tags_replacements( $post_id, $user_id );
-    } else {
+    } else if( $pattern === 'email_footer' ) {
         $replacements = gamipress_get_site_tags_replacements();
         $replacements = array_merge( $replacements, gamipress_get_user_tags_replacements( $user_id ) );
     }

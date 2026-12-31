@@ -35,6 +35,7 @@ function gamipress_add_ons_page() {
         <div class="wp-filter">
             <ul class="filter-links">
                 <li class="plugins-premium"><a href="#" data-target="gamipress-premium-add-on" class="current"><?php echo gamipress_dashicon( 'gamipress', 'span' ); ?> <?php _e( 'Premium', 'gamipress' ); ?></a></li>
+                <li class="plugins-assets"><a href="#" data-target="gamipress-asset-add-on"><?php echo gamipress_dashicon( 'awards', 'span' ); ?> <?php _e( 'Assets', 'gamipress' ); ?></a></li>
                 <li class="plugins-free"><a href="#" data-target="gamipress-free-add-on"><?php echo gamipress_dashicon( 'heart', 'span' ); ?> <?php _e( 'Free', 'gamipress' ); ?></a></li>
                 <li class="plugins-integrations"><a href="#" data-target="gamipress-integration-add-on"><?php echo gamipress_dashicon( 'admin-plugins', 'span' ); ?> <?php _e( 'Integrations', 'gamipress' ); ?></a></li>
                 <li class="plugins-third-party"><a href="#" data-target="gamipress-third-party-add-on"><?php echo gamipress_dashicon( 'star-filled', 'span' ); ?> <?php _e( '3rd Party', 'gamipress' ); ?></a></li>
@@ -58,8 +59,8 @@ function gamipress_add_ons_page() {
 
             foreach ( $plugins as $plugin ) {
 
-                // Skip if is an asset
-                if( gamipress_is_plugin_asset( $plugin ) )
+                // Skip if is an asset or pass
+                if( gamipress_is_plugin_pass( $plugin ) )
                     continue;
 
                 gamipress_render_plugin_card( $plugin );
@@ -122,9 +123,22 @@ function gamipress_render_plugin_card( $plugin ) {
     // Available actions for this plugin
     $action_links = array();
 
-    $details_link = esc_url( network_admin_url( 'plugin-install.php?tab=plugin-information&plugin=' . $slug . '&TB_iframe=true&width=600&height=550' ) );
+    //$details_link = esc_url( network_admin_url( 'plugin-install.php?tab=plugin-information&plugin=' . $slug . '&TB_iframe=true&width=600&height=550' ) );
+    $details_link = esc_url( 'https://gamipress.com/add-ons/' . $plugin->info->slug );
 
-    if( $plugin->wp_info ) {
+    if( gamipress_plugin_has_category( $plugin, '3rd-party' ) ) {
+
+        $class = 'gamipress-third-party-add-on';
+
+        // "More Information" action
+        $action_links[] = '<a href="https://gamipress.com/add-ons/' . $plugin->info->slug . '" class="button button-primary" target="_blank">' . __( 'More Information', 'gamipress' ) . '</a>';
+
+    } else if( gamipress_plugin_has_category( $plugin, 'integrations' ) ) {
+        $class = 'gamipress-integration-add-on';
+
+        // "More Information" action
+        $action_links[] = '<a href="https://gamipress.com/add-ons/' . $plugin->info->slug . '" class="button button-primary" target="_blank">' . __( 'More Information', 'gamipress' ) . '</a>';
+    } else if( $plugin->wp_info ) {
         // Free add-ons
 
         if( gamipress_plugin_has_category( $plugin, 'integrations' ) ) {
@@ -142,13 +156,13 @@ function gamipress_render_plugin_card( $plugin ) {
             switch ( $status['status'] ) {
                 case 'install':
                     if ( $status['url'] ) {
-                        $action_links[] = '<a class="install-now button" data-slug="' . esc_attr( $slug ) . '" href="' . esc_url( $status['url'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Install %s now' ), $name ) ) . '" data-name="' . esc_attr( $name ) . '">' . __( 'Install Now' ) . '</a>';
+                        $action_links[] = '<a class="install-now button button-primary" data-slug="' . esc_attr( $slug ) . '" href="' . esc_url( $status['url'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Install %s now' ), $name ) ) . '" data-name="' . esc_attr( $name ) . '">' . __( 'Install Now' ) . '</a>';
                     }
                     break;
 
                 case 'update_available':
                     if ( $status['url'] ) {
-                        $action_links[] = '<a class="update-now button aria-button-if-js" data-plugin="' . esc_attr( $status['file'] ) . '" data-slug="' . esc_attr( $slug ) . '" href="' . esc_url( $status['url'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Update %s now' ), $name ) ) . '" data-name="' . esc_attr( $name ) . '">' . __( 'Update Now' ) . '</a>';
+                        $action_links[] = '<a class="update-now button button-primary aria-button-if-js" data-plugin="' . esc_attr( $status['file'] ) . '" data-slug="' . esc_attr( $slug ) . '" href="' . esc_url( $status['url'] ) . '" aria-label="' . esc_attr( sprintf( __( 'Update %s now' ), $name ) ) . '" data-name="' . esc_attr( $name ) . '">' . __( 'Update Now' ) . '</a>';
                     }
                     break;
 
@@ -172,7 +186,7 @@ function gamipress_render_plugin_card( $plugin ) {
                         }
 
                         $action_links[] = sprintf(
-                            '<a href="%1$s" class="button activate-now" aria-label="%2$s">%3$s</a>',
+                            '<a href="%1$s" class="button button-primary activate-now" aria-label="%2$s">%3$s</a>',
                             esc_url( $activate_url ),
                             esc_attr( sprintf( $button_label, $name ) ),
                             $button_text
@@ -183,15 +197,6 @@ function gamipress_render_plugin_card( $plugin ) {
                     break;
             }
         }
-    } else if( gamipress_plugin_has_category( $plugin, '3rd-party' ) ) {
-
-        $class = 'gamipress-third-party-add-on';
-
-        $details_link = '';
-
-        // "More Information" action
-        $action_links[] = '<a href="https://gamipress.com/add-ons/' . $plugin->info->slug . '" class="button" target="_blank">' . __( 'More Information', 'gamipress' ) . '</a>';
-
     } else {
         // Premium add-ons
 
@@ -250,7 +255,7 @@ function gamipress_render_plugin_card( $plugin ) {
 
                 // "Activate" action
                 $action_links[] = sprintf(
-                    '<a href="%1$s" class="button activate-now" aria-label="%2$s">%3$s</a>',
+                    '<a href="%1$s" class="button button-primary activate-now" aria-label="%2$s">%3$s</a>',
                     esc_url( $activate_url ),
                     esc_attr( sprintf( $button_label, $name ) ),
                     $button_text
@@ -263,6 +268,8 @@ function gamipress_render_plugin_card( $plugin ) {
 
         } else if( gamipress_is_plugin_asset( $plugin ) ) {
 
+            $class = 'gamipress-asset-add-on';
+
             // "Get this asset" action
             $action_links[] = '<a href="https://gamipress.com/add-ons/' . $plugin->info->slug . '" class="button button-primary" target="_blank">' . __( 'Get this asset', 'gamipress' ) . '</a>';
 
@@ -274,30 +281,77 @@ function gamipress_render_plugin_card( $plugin ) {
         }
     }
 
-    if( ! empty( $details_link ) ) {
-        // "More Details" action
-        $action_links[] = '<a href="' . esc_url( $details_link ) . '" class="more-details thickbox open-plugin-details-modal" aria-label="' . esc_attr( sprintf( __( 'More information about %s' ), $name ) ) . '" data-title="' . esc_attr( $name ) . '">' . __( 'More Details' ) . '</a>';
-    } ?>
+    /**
+     * Plugin card actions
+     *
+     * @since 1.0.0
+     *
+     * @param array $actions
+     * @param string $slug
+     *
+     * @return array
+     */
+    $action_links = apply_filters( 'gamipress_plugin_card_actions', $action_links, $slug );
 
-    <div class="gamipress-plugin-card plugin-card plugin-card-<?php echo sanitize_html_class( $slug ); ?> <?php echo $class; ?>">
+    // Status
+    $status = '';
 
-        <div class="plugin-card-top">
+    if( is_plugin_active( $slug . '/' . $slug . '.php' ) ) {
+        $status = 'active';
+    } else if( is_dir( WP_PLUGIN_DIR . '/' . $slug ) ) {
+        $status = 'installed';
+    }
+
+    /**
+     * Plugin card status
+     *
+     * @since 1.0.0
+     *
+     * @param string $status
+     * @param string $slug
+     *
+     * @return string
+     */
+    $status = apply_filters( 'gamipress_plugin_card_status', $status, $slug );
+    $status_label = '';
+
+    switch( $status ) {
+        case 'active': $status_label = __( 'Active', 'gamipress' ); break;
+        case 'inactive': $status_label = __( 'Inactive', 'gamipress' ); break;
+        case 'installed': $status_label = __( 'Installed', 'gamipress' ); break;
+    }
+
+    ?>
+
+    <div class="gamipress-plugin-card plugin-card plugin-card-<?php echo sanitize_html_class( $slug ); ?> <?php echo $class; ?> gamipress-plugin-card-status-<?php echo sanitize_html_class( $status ); ?>">
+
+        <div class="plugin-card-top cmb-tooltip">
+
+            <?php
+
+            ?>
+
+            <?php if( $status !== '' ) : ?>
+                <div class="<?php echo esc_attr( $status ); ?> column-status">
+                    <span><?php echo esc_html( $status_label ) ?></span>
+                </div>
+            <?php endif; ?>
 
             <div class="thumbnail column-thumbnail">
-                <a href="<?php echo esc_url( $details_link ); ?>" class="thickbox open-plugin-details-modal">
+                <a href="<?php echo esc_url( $details_link ); ?>" class="open-plugin-details-modal" target="_blank">
                     <img src="<?php echo esc_attr( $plugin->info->thumbnail ) ?>" class="plugin-thumbnail" alt="">
                 </a>
             </div>
 
             <div class="name column-name">
                 <h3>
-                    <a href="<?php echo esc_url( $details_link ); ?>" class="thickbox open-plugin-details-modal">
+                    <a href="<?php echo esc_url( $details_link ); ?>" class="open-plugin-details-modal" target="_blank">
                         <?php echo $name; ?>
                     </a>
                 </h3>
             </div>
 
-            <div class="desc column-description">
+            <div class="desc column-description cmb-tooltip-desc cmb-tooltip-top">
                 <p><?php echo gamipress_esc_plugin_excerpt( $plugin->info->excerpt ); ?></p>
             </div>
 
@@ -325,12 +379,19 @@ function gamipress_render_plugin_card( $plugin ) {
  */
 function gamipress_plugins_api() {
 
-    // If a plugins api request has been cached already, then use cached plugins
-    if ( false !== ( $res = get_transient( 'gamipress_plugins_api' ) ) ) {
-        return $res;
+    $cache = gamipress_get_cache( 'gamipress_plugins_api', false, false );
+
+    // If result already cached, return it
+    if( $cache !== false ) {
+        return $cache;
     }
 
-    $url = $http_url = 'http://gamipress.com/edd-api/products/?orderby=menu_order&order=ASC&number=999';
+    // If a plugins api request has been cached already, then use cached plugins
+    if ( false !== ( $res = get_transient( 'gamipress_plugins_api' ) ) ) {
+        return apply_filters( 'gamipress_plugins_api', $res );
+    }
+
+    $url = $http_url = 'https://gamipress.com/wp-json/api/add-ons/';
 
     if ( $ssl = wp_http_supports( array( 'ssl' ) ) ) {
         $url = set_url_scheme( $url, 'https' );
@@ -369,9 +430,11 @@ function gamipress_plugins_api() {
 
         // Set a transient for 1 week with api plugins
         set_transient( 'gamipress_plugins_api', $res, ( 24 * 7 ) * HOUR_IN_SECONDS );
+
+        gamipress_set_cache( 'gamipress_plugins_api', $res );
     }
 
-    return $res;
+    return apply_filters( 'gamipress_plugins_api', $res );
 
 }
 
@@ -469,6 +532,11 @@ function gamipress_override_plugin_information( $data, $action = '', $args = nul
     }
 
     $plugins = gamipress_plugins_api();
+
+    // Bail if API is not returning any plugin
+    if( ! is_array( $plugins ) ) {
+        return $data;
+    }
 
     $override_plugin = false;
 
@@ -617,7 +685,7 @@ function gamipress_plugin_has_category( $plugin, $category ) {
 
         // Loop plugin categories objects
         foreach( $plugin->info->category as $plugin_cat ) {
-
+            
             // Check if category slug is equal that category given
             if( $plugin_cat->slug === $category ) {
                 return true;
@@ -628,4 +696,60 @@ function gamipress_plugin_has_category( $plugin, $category ) {
 
     return false;
 
+}
+
+/**
+ * Helper function to determine if give plugin has the passes category
+ *
+ * @since   1.6.9.2
+ *
+ * @param stdClass $plugin
+ *
+ * @return bool
+ */
+function gamipress_is_plugin_pass( $plugin ) {
+
+    // Check if plugin has categories
+    if( is_array( $plugin->info->category ) && count( $plugin->info->category ) ) {
+
+        // Loop plugin categories
+        foreach( $plugin->info->category as $category ) {
+
+            // Passes category found
+            if( $category->slug === 'passes' ) {
+                return true;
+            }
+        }
+
+    }
+
+    return false;
+}
+
+/**
+ * Helper function to determine if give plugin has the asset tag
+ *
+ * @since  1.6.0
+ *
+ * @param stdClass $plugin
+ *
+ * @return bool
+ */
+function gamipress_is_plugin_asset( $plugin ) {
+
+    // Check if plugin has tags
+    if( is_array( $plugin->info->tags ) && count( $plugin->info->tags ) ) {
+
+        // Loop plugin tags
+        foreach( $plugin->info->tags as $tag ) {
+
+            // asset tag found
+            if( $tag->slug === 'asset' ) {
+                return true;
+            }
+        }
+
+    }
+
+    return false;
 }

@@ -15,7 +15,8 @@ function gamipress_selector( $this ) {
         theme: 'default gamipress-select2',
         placeholder: ( $this.data('placeholder') ? $this.data('placeholder') : gamipress_admin_functions.selector_placeholder ),
         allowClear: true,
-        multiple: ( $this[0].hasAttribute('multiple') )
+        multiple: ( $this[0].hasAttribute('multiple') ),
+        matcher: gamipress_select2_words_matcher,
     };
 
     $this.gamipress_select2( select2_args );
@@ -45,7 +46,7 @@ function gamipress_post_selector( $this ) {
                 return {
                     q: params.term,
                     page: params.page || 1,
-                    action: 'gamipress_get_posts',
+                    action: ( $this.data('action') ? $this.data('action') : 'gamipress_get_posts' ),
                     nonce: gamipress_admin_functions.nonce,
                     post_type: $this.data('post-type').split(','),
                 };
@@ -57,7 +58,8 @@ function gamipress_post_selector( $this ) {
         theme: 'default gamipress-select2',
         placeholder: ( $this.data('placeholder') ? $this.data('placeholder') : gamipress_admin_functions.post_selector_placeholder ),
         allowClear: true,
-        multiple: ( $this[0].hasAttribute('multiple') )
+        multiple: ( $this[0].hasAttribute('multiple') ),
+        matcher: gamipress_select2_words_matcher,
     };
 
     $this.gamipress_select2( select2_args );
@@ -98,11 +100,29 @@ function gamipress_user_selector( $this ) {
         theme: 'default gamipress-select2',
         placeholder: ( $this.data('placeholder') ? $this.data('placeholder') : gamipress_admin_functions.user_selector_placeholder ),
         allowClear: true,
-        multiple: ( $this[0].hasAttribute('multiple') )
+        multiple: ( $this[0].hasAttribute('multiple') ),
+        matcher: gamipress_select2_words_matcher,
     };
 
     $this.gamipress_select2( select2_args );
 
+}
+
+/**
+ * Helper function to destroy a select2 element when the method destroy does not works
+ *
+ * @since 1.6.6
+ *
+ * @param {Object} $this
+ */
+function gamipress_select2_destroy( $this, clear_options = false ) {
+    $this.removeAttr('data-select2-id');
+    $this.removeData('data-hash');
+    $this.next('.select2').remove();
+
+    if( clear_options ) {
+        $this.find('option').remove();
+    }
 }
 
 /**
@@ -116,6 +136,10 @@ function gamipress_user_selector( $this ) {
  */
 function gamipress_select2_posts_template_result( item ) {
 
+    if( item.post_parent_title !== undefined ) {
+        return gamipress_select2_post_parent_template_result( item );
+    }
+
     if( item.post_type !== undefined ) {
 
         var post_type_label = item.post_type;
@@ -127,6 +151,42 @@ function gamipress_select2_posts_template_result( item ) {
         return '<strong>' + item.post_title + '</strong>'
             + '<span class="result-description">'
             + 'ID: ' + item.ID + '<span class="align-right">' + post_type_label + '</span>'
+            + ( item.site_name !== undefined ? ' (' + item.site_name + ')' : '' )
+            + '</span>';
+    }
+
+    return item.text;
+
+}
+
+/**
+ * Custom formatting for post with parent information on select2
+ *
+ * @since 1.4.1
+ *
+ * @param {Object} item
+ *
+ * @return {string}
+ */
+function gamipress_select2_post_parent_template_result( item ) {
+
+    if( item.post_parent_type !== undefined ) {
+
+        var post_type_label = item.post_parent_type;
+
+        if( item.post_parent_type === 'points-type' ) {
+            post_type_label = '';
+        } else if( gamipress_post_type_exists( item.post_parent_type ) ) {
+            post_type_label = gamipress_get_post_type_label( item.post_parent_type );
+
+            post_type_label += ':';
+        }
+
+
+
+        return '<strong>' + item.post_title + '</strong>'
+            + '<span class="result-description">'
+            + 'ID: ' + item.ID + '<span class="align-right">' + post_type_label + ' ' + item.post_parent_title  + '</span>'
             + ( item.site_name !== undefined ? ' (' + item.site_name + ')' : '' )
             + '</span>';
     }
@@ -239,6 +299,53 @@ function gamipress_select2_users_process_results( response, params ) {
 }
 
 /**
+ * Helper function to check if text has any word of a term
+ *
+ * @since 1.0.0
+ *
+ * @param {String} text
+ * @param {String} term
+ *
+ * @return {boolean}
+ */
+function gamipress_matches_by_word( text, term ) {
+
+    text = text.toUpperCase();
+    var words = term.toUpperCase().split(" ");
+    var found = true;
+
+    // Check if the text contains the term (separated in words)
+    for (var i =0; i < words.length; i++)
+        found = ( found && text.indexOf( words[i] ) >= 0 );
+
+    return found;
+
+}
+
+/**
+ * Select2 search matcher by word
+ *
+ * @since 1.0.0
+ *
+ * @param {Object} params
+ * @param {Object} data
+ *
+ * @return {mixed}
+ */
+function gamipress_select2_words_matcher( params, data ) {
+
+    // Always return the object if there is nothing to compare
+    if ( params.term === undefined || params.term.trim() === '' ) return data;
+
+    // Return the object if any word matches
+    if ( gamipress_matches_by_word( data.text, params.term ) ) return data;
+
+    // If it doesn't contain the term, don't return anything
+    return null;
+
+}
+
+/**
  * Custom search matcher for selects with groups on select2
  *
  * @since 1.6.3
@@ -254,13 +361,7 @@ function gamipress_select2_optgroup_matcher( params, data ) {
     data.parentText = data.parentText   || '';
 
     // Always return the object if there is nothing to compare
-    if ( params.term === undefined ) {
-        return data;
-    }
-
-    if ( params.term.trim() === '' ) {
-        return data;
-    }
+    if ( params.term === undefined || params.term.trim() === '' ) return data;
 
     // Do a recursive check for options with children
     if ( data.children && data.children.length > 0 ) {
@@ -294,16 +395,8 @@ function gamipress_select2_optgroup_matcher( params, data ) {
 
     }
 
-    // If the typed-in term matches the text of this term, or the text from any
-    // parent term, then it's a match.
-    var original = ( data.parentText + ' ' + data.text ).toUpperCase();
-    var term = params.term.toUpperCase();
-
-
-    // Check if the text contains the term
-    if ( original.indexOf( term ) > -1 ) {
-        return data;
-    }
+    // Check if term matches with this text or text from parent
+    if ( gamipress_matches_by_word( ( data.parentText + ' ' + data.text ), params.term ) ) return data;
 
     // If it doesn't contain the term, don't return anything
     return null;
@@ -533,4 +626,20 @@ function gamipress_get_url_param( url, param, default_value = false ) {
 function gamipress_is_valid_url( url ) {
     var result = url.match(/(http(s)?:\/\/.)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{2,256}\.[a-z]{2,6}\b([-a-zA-Z0-9@:%_\+.~#?&//=]*)/g);
     return ( result !== null )
+}
+
+/**
+ * Helper function to remove script tags in a string
+ * @param String s
+ * @returns {string}
+ */
+function gamipress_strip_scripts(s) {
+    var div = document.createElement('div');
+    div.innerHTML = s;
+    var scripts = div.getElementsByTagName('script');
+    var i = scripts.length;
+    while (i--) {
+        scripts[i].parentNode.removeChild(scripts[i]);
+    }
+    return div.innerHTML;
 }

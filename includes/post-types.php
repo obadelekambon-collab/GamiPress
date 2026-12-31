@@ -17,10 +17,10 @@ if( !defined( 'ABSPATH' ) ) exit;
 function gamipress_register_types() {
 
     // Requirement types
-    gamipress_register_requirement_type( 'Points Award', 'Points Awards' );
-    gamipress_register_requirement_type( 'Points Deduct', 'Points Deducts' );
-    gamipress_register_requirement_type( 'Step', 'Steps' );
-    gamipress_register_requirement_type( 'Rank Requirement', 'Rank Requirements' );
+    gamipress_register_requirement_type( 'Points Award', 'Points Awards', 'points-award' );
+    gamipress_register_requirement_type( 'Points Deduction', 'Points Deductions', 'points-deduct' );
+    gamipress_register_requirement_type( 'Step', 'Steps', 'step' );
+    gamipress_register_requirement_type( 'Rank Requirement', 'Rank Requirements', 'rank-requirement' );
 
     // Points types
     gamipress_register_points_types();
@@ -77,7 +77,7 @@ function gamipress_register_points_types() {
         $posts = GamiPress()->db->posts;
 
         // Grab all points type posts
-        $points_types = $wpdb->get_results("SELECT * FROM {$posts} WHERE post_type = 'points-type' AND post_status = 'publish' ORDER BY post_title ASC");
+        $points_types = $wpdb->get_results( "SELECT * FROM {$posts} WHERE post_type = 'points-type' AND post_status = 'publish' ORDER BY post_title ASC" );
 
         gamipress_set_cache( 'gamipress_points_types', $points_types );
     }
@@ -150,7 +150,7 @@ function gamipress_register_achievement_types() {
         $posts = GamiPress()->db->posts;
 
         // Grab all achievement type posts
-        $achievement_types = $wpdb->get_results("SELECT * FROM {$posts} WHERE post_type = 'achievement-type' AND post_status = 'publish' ORDER BY post_title ASC");
+        $achievement_types = $wpdb->get_results( "SELECT * FROM {$posts} WHERE post_type = 'achievement-type' AND post_status = 'publish' ORDER BY post_title ASC" );
 
         gamipress_set_cache( 'gamipress_achievement_types', $achievement_types );
     }
@@ -185,14 +185,19 @@ function gamipress_register_achievement_types() {
  *
  * @since  1.0.5
  *
- * @param  string $requirement_name_singular The singular name
- * @param  string $requirement_name_plural  The plural name
+ * @param  string $singular_name    The singular name
+ * @param  string $plural_name      The plural name
+ * @param  string $slug             The slug
  */
-function gamipress_register_requirement_type( $requirement_name_singular = '', $requirement_name_plural = '' ) {
+function gamipress_register_requirement_type( $singular_name = '', $plural_name = '', $slug = '' ) {
 
-	GamiPress()->requirement_types[sanitize_key( sanitize_title( strtolower( $requirement_name_singular ) ) )] = array(
-		'singular_name' => $requirement_name_singular,
-		'plural_name' => $requirement_name_plural,
+    if( empty( $slug ) ) {
+        $slug = sanitize_key( sanitize_title( strtolower( $singular_name ) ) );
+    }
+
+	GamiPress()->requirement_types[$slug] = array(
+		'singular_name' => $singular_name,
+		'plural_name' => $plural_name,
 	);
 
 }
@@ -215,7 +220,7 @@ function gamipress_register_rank_types() {
         $posts = GamiPress()->db->posts;
 
         // Grab all rank type posts
-        $rank_types = $wpdb->get_results("SELECT * FROM {$posts} WHERE post_type = 'rank-type' AND post_status = 'publish' ORDER BY post_title ASC");
+        $rank_types = $wpdb->get_results( "SELECT * FROM {$posts} WHERE post_type = 'rank-type' AND post_status = 'publish' ORDER BY post_title ASC" );
 
         gamipress_set_cache( 'gamipress_rank_types', $rank_types );
     }
@@ -276,6 +281,28 @@ function gamipress_register_rank_type( $rank_type_id = 0, $rank_name_singular = 
  */
 function gamipress_register_post_types() {
 
+    // Requirement types with a translatable name (due to WP change to move translations to init)
+    gamipress_register_requirement_type( __( 'Points Award', 'gamipress' ), __( 'Points Awards', 'gamipress' ), 'points-award' );
+    gamipress_register_requirement_type( __( 'Points Deduction', 'gamipress' ), __( 'Points Deductions', 'gamipress' ), 'points-deduct' );
+    gamipress_register_requirement_type( __( 'Step', 'gamipress' ), __( 'Steps', 'gamipress' ), 'step' );
+    gamipress_register_requirement_type( __( 'Rank Requirement', 'gamipress' ), __( 'Rank Requirements', 'gamipress' ), 'rank-requirement' );
+
+    $manager_capability = gamipress_get_manager_capability();
+
+    $capabilities = array(
+        'edit_posts'             => $manager_capability,
+        'edit_others_posts'      => $manager_capability,
+        'edit_private_posts'     => $manager_capability,
+        'edit_published_posts'   => $manager_capability,
+        'publish_posts'          => $manager_capability,
+        'read_private_posts'     => $manager_capability,
+        'delete_posts'           => $manager_capability,
+        'delete_private_posts'   => $manager_capability,
+        'delete_published_posts' => $manager_capability,
+        'delete_others_posts'    => $manager_capability,
+        'create_posts'           => $manager_capability,
+    );
+
     // Register Points Type
     register_post_type( 'points-type', array(
         'labels' => array(
@@ -299,12 +326,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => false,
         'publicly_queryable' => false,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => 'gamipress',
         'show_in_rest'       => apply_filters( 'gamipress_show_points_types_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => false,
         'hierarchical'       => false,
         'menu_position'      => null,
@@ -332,12 +361,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => $public_points_awards,
         'publicly_queryable' => $public_points_awards,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => ( ( $public_points_awards || gamipress_is_debug_mode() ) ? 'gamipress' : false ),
         'show_in_rest'       => apply_filters( 'gamipress_show_points_awards_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => $public_points_awards,
         'hierarchical'       => true,
         'menu_position'      => null,
@@ -345,33 +376,35 @@ function gamipress_register_post_types() {
 
     ) );
 
-    // Register Points Deduct
+    // Register Points Deduction
     $public_points_deducts = apply_filters( 'gamipress_public_points_deducts', false );
 
     register_post_type( 'points-deduct', array(
         'labels'             => array(
-            'name'               => __( 'Points Deducts', 'gamipress' ),
-            'singular_name'      => __( 'Points Deduct', 'gamipress' ),
+            'name'               => __( 'Points Deductions', 'gamipress' ),
+            'singular_name'      => __( 'Points Deduction', 'gamipress' ),
             'add_new'            => __( 'Add New', 'gamipress' ),
-            'add_new_item'       => __( 'Add New Points Deduct', 'gamipress' ),
-            'edit_item'          => __( 'Edit Points Deduct', 'gamipress' ),
-            'new_item'           => __( 'New Points Deduct', 'gamipress' ),
-            'all_items'          => __( 'Points Deducts', 'gamipress' ),
-            'view_item'          => __( 'View Points Deduct', 'gamipress' ),
-            'search_items'       => __( 'Search Points Deducts', 'gamipress' ),
-            'not_found'          => __( 'No points deducts found', 'gamipress' ),
-            'not_found_in_trash' => __( 'No points deducts found in Trash', 'gamipress' ),
+            'add_new_item'       => __( 'Add New Points Deduction', 'gamipress' ),
+            'edit_item'          => __( 'Edit Points Deduction', 'gamipress' ),
+            'new_item'           => __( 'New Points Deduction', 'gamipress' ),
+            'all_items'          => __( 'Points Deductions', 'gamipress' ),
+            'view_item'          => __( 'View Points Deduction', 'gamipress' ),
+            'search_items'       => __( 'Search Points Deductions', 'gamipress' ),
+            'not_found'          => __( 'No points deductions found', 'gamipress' ),
+            'not_found_in_trash' => __( 'No points deductions found in Trash', 'gamipress' ),
             'parent_item_colon'  => '',
-            'menu_name'          => __( 'Points Deducts', 'gamipress' )
+            'menu_name'          => __( 'Points Deductions', 'gamipress' )
         ),
         'public'             => $public_points_deducts,
         'publicly_queryable' => $public_points_deducts,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => ( ( $public_points_deducts || gamipress_is_debug_mode() ) ? 'gamipress' : false ),
         'show_in_rest'       => apply_filters( 'gamipress_show_points_deducts_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => $public_points_deducts,
         'hierarchical'       => true,
         'menu_position'      => null,
@@ -402,12 +435,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => false,
         'publicly_queryable' => false,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => 'gamipress',
         'show_in_rest'       => apply_filters( 'gamipress_show_achievement_types_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => false,
         'hierarchical'       => false,
         'menu_position'      => null,
@@ -435,12 +470,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => $public_steps,
         'publicly_queryable' => $public_steps,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => ( ( $public_steps || gamipress_is_debug_mode() ) ? 'gamipress' : false ),
         'show_in_rest'       => apply_filters( 'gamipress_show_steps_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => $public_steps,
         'hierarchical'       => true,
         'menu_position'      => null,
@@ -471,12 +508,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => false,
         'publicly_queryable' => false,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => 'gamipress',
         'show_in_rest'       => apply_filters( 'gamipress_show_rank_types_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => false,
         'hierarchical'       => false,
         'menu_position'      => null,
@@ -504,12 +543,14 @@ function gamipress_register_post_types() {
         ),
         'public'             => $public_rank_requirements,
         'publicly_queryable' => $public_rank_requirements,
-        'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+        'show_ui'            => current_user_can( $manager_capability ),
         'show_in_menu'       => ( ( $public_rank_requirements || gamipress_is_debug_mode() ) ? 'gamipress' : false ),
         'show_in_rest'       => apply_filters( 'gamipress_show_rank_requirements_in_rest', true ),
         'query_var'          => false,
         'rewrite'            => false,
         'capability_type'    => 'post',
+        'map_meta_cap'       => true,
+        'capabilities'       => $capabilities,
         'has_archive'        => $public_rank_requirements,
         'hierarchical'       => true,
         'menu_position'      => null,
@@ -556,12 +597,14 @@ function gamipress_register_post_types() {
             ),
             'public'             => $public,
             'publicly_queryable' => $public,
-            'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+            'show_ui'            => current_user_can( $manager_capability ),
             'show_in_menu'       => 'gamipress_achievements',
             'show_in_rest'       => apply_filters( "gamipress_show_achievement_{$achievement_type}_in_rest", true ),
             'query_var'          => true,
             'rewrite'            => array( 'slug' => $achievement_type ),
             'capability_type'    => 'post',
+            'map_meta_cap'       => true,
+            'capabilities'       => $capabilities,
             'has_archive'        => $public,
             'hierarchical'       => true,
             'menu_position'      => null,
@@ -631,12 +674,14 @@ function gamipress_register_post_types() {
             ),
             'public'             => $public,
             'publicly_queryable' => $public,
-            'show_ui'            => current_user_can( gamipress_get_manager_capability() ),
+            'show_ui'            => current_user_can( $manager_capability ),
             'show_in_menu'       => 'gamipress_ranks',
             'show_in_rest'       => apply_filters( "gamipress_show_rank_{$rank_type}_in_rest", true ),
             'query_var'          => true,
             'rewrite'            => array( 'slug' => $rank_type ),
             'capability_type'    => 'post',
+            'map_meta_cap'       => true,
+            'capabilities'       => $capabilities,
             'has_archive'        => $public,
             'hierarchical'       => true,
             'menu_position'      => null,

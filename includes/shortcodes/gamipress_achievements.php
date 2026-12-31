@@ -33,6 +33,7 @@ function gamipress_register_achievements_shortcode() {
 				'fields' => array(
 					'type',
 					'columns',
+					'columns_small',
 					'filter',
 					'filter_value',
 					'search',
@@ -63,7 +64,8 @@ function gamipress_register_achievements_shortcode() {
 		'fields'      => array_merge( array(
 			'type' => array(
 				'name'              => __( 'Achievement Type(s)', 'gamipress' ),
-				'description'       => __( 'Achievement type(s) to display.', 'gamipress' ),
+				'tooltip'   		=> __( 'Achievement type(s) to display.', 'gamipress' ),
+                'label_cb'  		=> 'cmb_tooltip_label_cb',
 				'shortcode_desc'    => __( 'Single or comma-separated list of achievement type(s) to display.', 'gamipress' ),
 				'type'              => 'advanced_select',
                 'classes' 	        => 'gamipress-selector',
@@ -76,7 +78,8 @@ function gamipress_register_achievements_shortcode() {
 			),
 			'columns' => array(
 				'name'        => __( 'Columns', 'gamipress' ),
-				'description' => __( 'Columns to divide achievements.', 'gamipress' ),
+				'tooltip'   => __( 'Columns to divide achievements.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
 				'type' 	=> 'select',
 				'options' => array(
 					'1' => __( '1 Column', 'gamipress' ),
@@ -88,18 +91,35 @@ function gamipress_register_achievements_shortcode() {
 				),
 				'default' => '1'
 			),
+            'columns_small' => array(
+                'name'		=> __( 'Columns in small screens', 'gamipress' ),
+				'tooltip'   => __( 'Columns to divide achievements in small screens.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 		=> 'select',
+                'options' 	=> array(
+                    '1' => __( '1 Column', 'gamipress' ),
+                    '2' => __( '2 Columns', 'gamipress' ),
+                    '3' => __( '3 Columns', 'gamipress' ),
+                    '4' => __( '4 Columns', 'gamipress' ),
+                    '5' => __( '5 Columns', 'gamipress' ),
+                    '6' => __( '6 Columns', 'gamipress' ),
+                ),
+                'default' => '1'
+            ),
 			'filter' => array(
-				'name'        => __( 'Show Filter', 'gamipress' ),
-				'description' => __( 'Display filter input.', 'gamipress' ),
-				'type' 	=> 'checkbox',
-				'classes' => 'gamipress-switch',
-				'default' => 'yes'
+				'name'		=> __( 'Show Filter', 'gamipress' ),
+				'tooltip'   => __( 'Display filter input.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type' 		=> 'checkbox',
+				'classes' 	=> 'gamipress-switch',
+				'default' 	=> 'yes'
 			),
             'filter_value' => array(
-                'name'        => __( 'Initial Filter Value', 'gamipress' ),
-                'description' => __( 'Set filter initial value. If you hide the filter, user won\'t be able to change this value.', 'gamipress' ),
-                'type' 	=> 'select',
-                'options' => array(
+                'name'		=> __( 'Initial Filter Value', 'gamipress' ),
+				'tooltip'   => __( 'Set filter initial value. If you hide the filter, user won\'t be able to change this value.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+                'type' 		=> 'select',
+                'options' 	=> array(
                     'all'           => __( 'All Achievements', 'gamipress' ),
                     'completed'     => __( 'Completed Achievements', 'gamipress' ),
                     'not-completed' => __( 'Not Completed Achievements', 'gamipress' ),
@@ -107,36 +127,41 @@ function gamipress_register_achievements_shortcode() {
                 'default' => 'all'
             ),
 			'search' => array(
-				'name'        => __( 'Show Search', 'gamipress' ),
-				'description' => __( 'Display a search input.', 'gamipress' ),
-				'type' 	=> 'checkbox',
-				'classes' => 'gamipress-switch',
-				'default' => 'yes'
+				'name'		=> __( 'Show Search', 'gamipress' ),
+				'tooltip'   => __( 'Display a search input.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type' 		=> 'checkbox',
+				'classes' 	=> 'gamipress-switch',
+				'default' 	=> 'yes'
 			),
 			'search_value' => array(
-				'name'        => __( 'Initial Search Value', 'gamipress' ),
-				'description' => __( 'Set search initial value. If you hide the search, user won\'t be able to change this value.', 'gamipress' ),
-				'type' 	=> 'text',
-				'default' => ''
+				'name'		=> __( 'Initial Search Value', 'gamipress' ),
+				'tooltip'   => __( 'Set search initial value. If you hide the search, user won\'t be able to change this value.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type' 		=> 'text',
+				'default' 	=> ''
 			),
 			'load_more' => array(
-				'name'        => __( 'Show the "Load More" button', 'gamipress' ),
-				'description' => __( 'Display a load more button.', 'gamipress' ),
-				'type' 	=> 'checkbox',
-				'classes' => 'gamipress-switch',
-				'default' => 'yes'
+				'name'		=> __( 'Show the "Load More" button', 'gamipress' ),
+				'tooltip'   => __( 'Display a load more button.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type' 		=> 'checkbox',
+				'classes' 	=> 'gamipress-switch',
+				'default' 	=> 'yes'
 			),
 			'limit' => array(
-				'name'        => __( 'Limit', 'gamipress' ),
-				'description' => __( 'Number of achievements to display.', 'gamipress' ),
-				'type'        => 'text',
-				'default'     => 10,
+				'name'		=> __( 'Limit', 'gamipress' ),
+				'tooltip'   => __( 'Number of achievements to display.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'text',
+				'default'	=> 10,
 			),
 			'orderby' => array(
-				'name'        => __( 'Order By', 'gamipress' ),
-				'description' => __( 'Parameter to use for sorting.', 'gamipress' ),
-				'type'        => 'select',
-				'options'      => array(
+				'name'		=> __( 'Order By', 'gamipress' ),
+				'tooltip'   => __( 'Parameter to use for sorting.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'select',
+				'options'	=> array(
 					'menu_order' 		=> __( 'Menu order', 'gamipress' ),
 					'ID'         		=> __( 'Achievement', 'gamipress' ),
 					'title'      		=> __( 'Title', 'gamipress' ),
@@ -150,28 +175,32 @@ function gamipress_register_achievements_shortcode() {
 				'default'     => 'menu_order',
 			),
 			'order' => array(
-				'name'        => __( 'Order', 'gamipress' ),
-				'description' => __( 'Sort order.', 'gamipress' ),
-				'type'        => 'select',
-				'options'      => array( 'ASC' => __( 'Ascending', 'gamipress' ), 'DESC' => __( 'Descending', 'gamipress' ) ),
-				'default'     => 'ASC',
+				'name'		=> __( 'Order', 'gamipress' ),
+				'tooltip'   => __( 'Sort order.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'select',
+				'options'	=> array( 'ASC' => __( 'Ascending', 'gamipress' ), 'DESC' => __( 'Descending', 'gamipress' ) ),
+				'default'	=> 'ASC',
 			),
 			'current_user' => array(
-				'name'        => __( 'Current User', 'gamipress' ),
-				'description' => __( 'Show achievements earned by the current logged in user.', 'gamipress' ),
-				'type' 		  => 'checkbox',
-				'classes' 	  => 'gamipress-switch',
+				'name'		=> __( 'Current User', 'gamipress' ),
+				'tooltip'   => __( 'Show achievements earned by the current logged in user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'checkbox',
+				'classes'	=> 'gamipress-switch',
 			),
 			'user_id' => array(
-				'name'        => __( 'User', 'gamipress' ),
-				'description' => __( 'Show achievements earned by a specific user.', 'gamipress' ),
-				'type'        => 'select',
-				'default'     => '',
+				'name'		=> __( 'User', 'gamipress' ),
+				'tooltip'   => __( 'Show achievements earned by a specific user.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'select',
+				'default'	=> '',
                 'options_cb'  => 'gamipress_options_cb_users'
 			),
 			'include' => array(
 				'name'              => __( 'Include', 'gamipress' ),
-				'description'       => __( 'Achievements to include.', 'gamipress' ),
+				'tooltip'   		=> __( 'Achievements to include.', 'gamipress' ),
+                'label_cb'  		=> 'cmb_tooltip_label_cb',
 				'shortcode_desc'    => __( 'Comma-separated list of specific achievement IDs to include.', 'gamipress' ),
 				'type'              => 'advanced_select',
 				'multiple'          => true,
@@ -185,7 +214,8 @@ function gamipress_register_achievements_shortcode() {
 			),
 			'exclude' => array(
 				'name'              => __( 'Exclude', 'gamipress' ),
-				'description'       => __( 'Achievements to exclude.', 'gamipress' ),
+				'tooltip'   		=> __( 'Achievements to exclude.', 'gamipress' ),
+                'label_cb'  		=> 'cmb_tooltip_label_cb',
 				'shortcode_desc'    => __( 'Comma-separated list of specific achievement IDs to exclude.', 'gamipress' ),
 				'type'              => 'advanced_select',
 				'multiple'          => true,
@@ -198,10 +228,11 @@ function gamipress_register_achievements_shortcode() {
 				'options_cb'        => 'gamipress_options_cb_posts'
 			),
 			'wpms' => array(
-				'name'        => __( 'Include Multisite Achievements', 'gamipress' ),
-				'description' => __( 'Show achievements from all network sites.', 'gamipress' ),
-				'type' 		  => 'checkbox',
-				'classes' 	  => 'gamipress-switch',
+				'name'		=> __( 'Include Multisite Achievements', 'gamipress' ),
+				'tooltip'   => __( 'Show achievements from all network sites.', 'gamipress' ),
+                'label_cb'  => 'cmb_tooltip_label_cb',
+				'type'		=> 'checkbox',
+				'classes'	=> 'gamipress-switch',
 			),
 		), $achievement_fields ),
 	) );
@@ -232,6 +263,7 @@ function gamipress_achievements_shortcode( $atts = array(), $content = '' ) {
 		// Achievements atts
 		'type'        	    => 'all',
 		'columns'           => '1',
+		'columns_small'     => '1',
 		'filter' 	  	    => 'yes',
 		'filter_value' 	    => 'all',
 		'search' 	  	    => 'yes',
@@ -250,6 +282,7 @@ function gamipress_achievements_shortcode( $atts = array(), $content = '' ) {
 	// Single type check to use dynamic template
 	$is_single_type = false;
 	$types = explode( ',', $atts['type'] );
+	$achievement_types_slugs = gamipress_get_achievement_types_slugs();
 
 	if ( $atts['type'] !== 'all' && count( $types ) === 1 ) {
 		$is_single_type = true;
@@ -262,22 +295,28 @@ function gamipress_achievements_shortcode( $atts = array(), $content = '' ) {
     if( $is_single_type ) {
 
         // Check if achievement type is valid
-        if ( ! in_array( $atts['type'], gamipress_get_achievement_types_slugs() ) )
+        if ( ! in_array( $atts['type'], $achievement_types_slugs, true ) )
             return gamipress_shortcode_error( __( 'The type provided isn\'t a valid registered achievement type.', 'gamipress' ), $shortcode );
 
     } else if( $atts['type'] !== 'all' ) {
 
-        // Let's check if all types provided are wrong
-        $all_types_wrong = true;
+        // Filter out invalid achievement types
+        $valid_types = array();
 
         foreach( $types as $type ) {
-            if ( in_array( $type, gamipress_get_achievement_types_slugs() ) )
-                $all_types_wrong = false;
+            $type = trim( $type );
+
+            if ( in_array( $type, $achievement_types_slugs, true ) && ! in_array( $type, $valid_types, true ) ) {
+                $valid_types[] = $type;
+            }
         }
 
-        // just notify error if all types are wrong
-        if( $all_types_wrong )
+        // Just notify error if all types are wrong
+        if( empty( $valid_types ) )
             return gamipress_shortcode_error( __( 'All types provided aren\'t valid registered achievement types.', 'gamipress' ), $shortcode );
+
+        $types = $valid_types;
+        $atts['type'] = implode( ',', $types );
 
     }
 
@@ -368,24 +407,26 @@ function gamipress_achievements_shortcode_query( $args = array() ) {
 	// On network wide active installs, we need to switch to main blog mostly for posts permalinks and thumbnails
     $blog_id = gamipress_switch_to_main_site_if_network_wide_active();
 
-    // Turn no attributes to false
-    if( $current_user === 'no' ) {
-        $current_user = false;
-    }
+    // Sanitization
+    $limit = absint( $limit );
+    $offset = absint( $offset );
+    $orderby = gamipress_validate_from_array( $orderby, array( 'menu_order', 'ID', 'title', 'date', 'modified', 'author', 'rand', 'points_awarded', 'points_to_unlock' ), 'menu_order' );
+    $order = gamipress_validate_from_array( strtoupper( (string) $order ), array( 'ASC', 'DESC' ), 'DESC' );
+    $search = is_string( $search ) ? sanitize_text_field( $search ) : '';
+    $filter = is_string( $filter ) ? sanitize_text_field( $filter ) : '';
 
-    if( $wpms === 'no' ) {
+    // Turn no attributes to false
+    if( $current_user === 'no' )
+        $current_user = false;
+
+    if( $wpms === 'no' )
         $wpms = false;
-    }
 
 	// Force to set current user as user ID
-	if( $current_user ) {
-		$user_id = get_current_user_id();
-    }
+	if( $current_user ) $user_id = get_current_user_id();
 
 	// Get the current user if one wasn't specified
-	if( ! $user_id ) {
-		$user_id = get_current_user_id();
-    }
+	if( ! $user_id ) $user_id = get_current_user_id();
 
 	// Ensure user ID as int
     $user_id = absint( $user_id );
@@ -405,32 +446,53 @@ function gamipress_achievements_shortcode_query( $args = array() ) {
 			$template_args[$field_id] = $args[$field_id];
 	}
 
-	// Convert $type to properly support multiple achievement types
-	if ( $type === 'all') {
+	// Convert $type to properly support multiple achievement types and enforce allowlist
+	if ( $type === 'all' ) {
 		$type = gamipress_get_achievement_types_slugs();
-    } else {
-		$type = explode( ',', $type );
-    }
+	} else if ( is_array( $type ) ) {
+		$type = array_map( 'trim', array_map( 'sanitize_text_field', array_filter( $type, 'is_scalar' ) ) );
+		$type = gamipress_sanitize_achievement_types_slugs_array( $type );
+	} else if ( is_string( $type ) && $type !== '' ) {
+		$type = array_map( 'trim', explode( ',', sanitize_text_field( $type ) ) );
+		$type = gamipress_sanitize_achievement_types_slugs_array( $type );
+	} else {
+		$type = array();
+	}
 
-	// Prevent empty strings to be turned an array by explode()
-	if ( ! is_array( $include ) && empty( $include ) ) {
-		$include = array();
-    }
+	$type = array_values( array_unique( $type ) );
 
-	// Build $exclude array
-	if ( ! is_array( $exclude ) && empty( $exclude ) ) {
-		$exclude = array();
-    }
+	if ( empty( $type ) ) {
+		if ( $blog_id !== get_current_blog_id() && is_multisite() ) {
+			restore_current_blog();
+		}
+
+		$query = array(
+			'achievements'      => '',
+			'offset'            => $offset + $limit,
+			'query_count'       => 0,
+			'achievement_count' => 0,
+		);
+
+		return apply_filters( 'gamipress_achievements_shortcode_query', $query, $args );
+	}
 
 	// Build $include array
 	if ( ! is_array( $include ) ) {
-		$include = explode( ',', $include );
-    }
+		$include = empty( $include ) ? array() : explode( ',', (string) $include );
+	}
+	$include = array_values( array_filter( array_map( 'absint', $include ) ) );
 
 	// Build $exclude array
 	if ( ! is_array( $exclude ) ) {
-		$exclude = explode( ',', $exclude );
-    }
+		$exclude = empty( $exclude ) ? array() : explode( ',', (string) $exclude );
+	}
+	$exclude = array_values( array_filter( array_map( 'absint', $exclude ) ) );
+
+	// Build $showed_ids array
+	if ( ! is_array( $showed_ids ) ) {
+		$showed_ids = empty( $showed_ids ) ? array() : explode( ',', (string) $showed_ids );
+	}
+	$showed_ids = array_values( array_filter( array_map( 'absint', $showed_ids ) ) );
 
 	// Initialize our output and counters
 	$achievements = '';
@@ -472,8 +534,8 @@ function gamipress_achievements_shortcode_query( $args = array() ) {
                 'post_type'      	=> $type,
                 'orderby'        	=> $orderby,
                 'order'          	=> $order,
-                'posts_per_page' 	=> absint( $limit ),
-                'offset'         	=> absint( $offset ),
+                'posts_per_page' 	=> $limit,
+                'offset'         	=> $offset,
                 'post_status'    	=> 'publish',
                 'post__in' 			=> array(),
                 'post__not_in'   	=> array_diff( $hidden, $earned_ids )

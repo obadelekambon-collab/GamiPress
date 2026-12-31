@@ -117,6 +117,10 @@ function gamipress_save_cache( $key = '', $value = '' ) {
  */
 function gamipress_delete_cache( $key = '' ) {
 
+    if( isset( GamiPress()->cache[$key] ) ) {
+        unset( GamiPress()->cache[$key] );
+    }
+
     // If GamiPress is installed network wide, delete cache on network options
     if( gamipress_is_network_wide_active() ) {
         return delete_site_option( 'gamipress_cache_' . $key );
@@ -156,10 +160,14 @@ function gamipress_clear_cache_action() {
         return;
     }
 
+    if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( $_GET['_wpnonce'], 'clear_cache' ) ) {
+        exit;      
+    }
+
     // Clear the GamiPress cache
     gamipress_flush_cache();
 
-    wp_redirect( admin_url( 'admin.php?page=gamipress&gamipress-message=cache_cleared' ) );
+    wp_redirect( admin_url( 'admin.php?page=gamipress_settings&gamipress-message=cache_cleared' ) );
     exit;
 
 }

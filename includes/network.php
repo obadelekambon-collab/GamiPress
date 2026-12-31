@@ -53,10 +53,18 @@ function gamipress_get_network_site_ids() {
 
     global $wpdb;
 
+    $cache = gamipress_get_cache( 'gamipress_blog_ids', false, false );
+
     if( is_multisite() ) {
 
-        $blog_ids = $wpdb->get_results( "SELECT blog_id FROM " . $wpdb->base_prefix . "blogs" );
+        // If result already cached, return it
+        if( is_array( $cache ) ) {
+            $blog_ids = $cache;
+        } else {
+            $blog_ids = $wpdb->get_results( "SELECT blog_id FROM " . $wpdb->base_prefix . "blogs" );
 
+            gamipress_set_cache( 'gamipress_blog_ids', $blog_ids );
+        }
         foreach ($blog_ids as $key => $value ) {
             $sites[] = $value->blog_id;
         }
@@ -202,18 +210,11 @@ function gamipress_get_plugin_active_sites( $plugin ) {
     // Loop through all sites
     foreach( gamipress_get_network_site_ids() as $site_blog_id ) {
 
-        // If we're polling a different blog, switch to it
-        if ( $blog_id != $site_blog_id ) {
-            switch_to_blog( $site_blog_id );
-        }
+        // Get active plugins in this site and check if plugin is active
+        $active_plugins = gamipress_get_active_plugins_in_site( $site_blog_id );
 
-        if( is_plugin_active( $plugin ) ) {
+        if( in_array( $plugin, $active_plugins, true ) ) {
             $sites_active[] = $site_blog_id;
-        }
-
-        // Restore the original blog
-        if ( $blog_id != $site_blog_id && is_multisite() ) {
-            restore_current_blog();
         }
 
     }
@@ -224,6 +225,54 @@ function gamipress_get_plugin_active_sites( $plugin ) {
     }
 
     return $sites_active;
+
+}
+
+/**
+ * Get active plugins in a site (used to cache results)
+ *
+ * @since 1.4.8
+ *
+ * @param int $site_blog_id Site ID.
+ *
+ * @return array
+ */
+function gamipress_get_active_plugins_in_site( $site_blog_id = null ) {
+
+    if( $site_blog_id === null ) {
+        $site_blog_id = get_current_blog_id();
+    }
+
+    $cache = gamipress_get_cache( 'gamipress_active_plugins', array(), false );
+
+    if( ! is_array( $cache ) ) {
+        $cache = array();
+    }
+
+    // If result already cached, return it
+    if( isset( $cache[$site_blog_id] ) ) {
+        return $cache[$site_blog_id];
+    }
+
+    // Store a copy of the original ID for later
+    $blog_id = get_current_blog_id();
+
+    // If we're polling a different blog, switch to it
+    if ( $blog_id != $site_blog_id ) {
+        switch_to_blog( $site_blog_id );
+    }
+
+    // Get active plugins in this site
+    $cache[$site_blog_id] = (array) get_option( 'active_plugins', array() );
+
+    // Restore the original blog
+    if ( $blog_id != $site_blog_id && is_multisite() ) {
+        restore_current_blog();
+    }
+
+    gamipress_set_cache( 'gamipress_active_plugins', $cache );
+
+    return $cache[$site_blog_id];
 
 }
 
